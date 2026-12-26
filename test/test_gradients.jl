@@ -139,12 +139,12 @@ end
             gp = zeros(length(p0))
             o(p0, gp)
             @test check_gradient(p -> o(p, zeros(length(p))), gp, p0; rng = rngp, h = 1e-6, rtol = 1e-5)
-            # a resonance out of reach: the LDOS is taken at the limit, which does not move with it
-            oc = ResonanceObjective(cc)
-            oc.reach = abs(real(o.pole) - ω) / 2
-            gc = zeros(length(p0))
-            oc(p0, gc)
-            @test check_gradient(p -> oc(p, zeros(length(p))), gc, p0; rng = rngp, h = 1e-6, rtol = 1e-5)
+            # out of the condensed system's reach: the same LDOS and gradient, from the whole grid
+            far = ResonanceObjective(cc)
+            far.reach = 0
+            gf = zeros(length(p0))
+            @test far(p0, gf) ≈ o(p0, gp) rtol = 1e-8
+            @test gf ≈ gp rtol = 1e-5
             if !binary    # ∇δ, which keeps the resonance on target
                 o(p0, zeros(length(p0)))
                 dδ = o.detuning_gradient
@@ -274,18 +274,11 @@ Uriel.Waves.mass_vjp(g::GeneralMass, a...) = Uriel.Waves.mass_vjp(g.P, a...)
         @test norm(R - transpose(R)) <= 1e-12 * norm(R)
         reach = ResonanceObjective(q).reach
         pole(p) = source_pole(c.physics, material(c.physics, c.design, p), ω, c.source; c.near_field)[1]
-        for limit in (reach, reach / 3)
-            function reference(p)
-                ωr = ω + clamp(real(pole(p)) - ω, -limit, limit)
-                log(ldos(c.physics, material(c.physics, c.design, p), ωr, c.source) / c.ldos_scale)
-            end
-            o = ResonanceObjective(q)
-            o.reach = limit
-            gp = zeros(length(p))
-            @test o(p, gp) ≈ reference(p) atol = 1e-8
-            @test o.pole ≈ pole(p) rtol = 1e-6
-            @test check_gradient(reference, gp, p; rng, h = 1e-6, rtol = 1e-4)
-        end
+        reference(p) = log(ldos(c.physics, material(c.physics, c.design, p), real(pole(p)), c.source) / c.ldos_scale)
+        o, gp = ResonanceObjective(q), zeros(length(p))
+        @test o(p, gp) ≈ reference(p) atol = 1e-8
+        @test o.pole ≈ pole(p) rtol = 1e-6
+        @test check_gradient(reference, gp, p; rng, h = 1e-6, rtol = 1e-4)
         # frequencies between the sample points of the exterior
         for t in (-0.62, 0.13)
             ωc = ω + t * reach
@@ -329,8 +322,6 @@ Uriel.Waves.mass_vjp(g::GeneralMass, a...) = Uriel.Waves.mass_vjp(g.P, a...)
         o, gp = ResonanceObjective(q), zeros(length(p))
         ε = permittivity(d, p)
         ω̂ = source_pole(c.physics, ε, c.ω, c.source)[1]
-        @test o(p, gp) ≈
-              log(ldos(c.physics, ε, c.ω + clamp(real(ω̂) - c.ω, -o.reach, o.reach), c.source) / c.ldos_scale) atol =
-            1e-7
+        @test o(p, gp) ≈ log(ldos(c.physics, ε, real(ω̂), c.source) / c.ldos_scale) atol = 1e-7
     end
 end

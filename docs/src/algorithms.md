@@ -83,8 +83,8 @@ Padé approximant of ``G``, the lowest order of the Padé-via-Lanczos approach t
 derivative with respect to ``ε``. The objective is ``f = \log \mathrm{LDOS}(\operatorname{Re} \hat ω_0)`` and the constraint
 ``δ = \operatorname{Re} \hat ω_0 - ω = 0``. The gradient of ``f`` includes the motion of the resonance, ``∂\mathrm{LDOS}/∂ω · δ\operatorname{Re} \hat ω_0``.
 
-At a random start no mode dominates and the estimate can lie anywhere. The LDOS is therefore evaluated at most ``Γ_t/8`` from the target, where
-the [condensed](#Condensation) system is exact. ``Γ_t = 1/(D\sqrt{\operatorname{Re} ε_{\max}})`` is the half-width of a mode that survives for one transit of light, with ``D`` the
+At a random start no mode dominates and the estimate can lie anywhere. The [condensed](#Condensation) system holds up to ``Γ_t/8`` from the target;
+farther away the LDOS is computed on the whole grid. ``Γ_t = 1/(D\sqrt{\operatorname{Re} ε_{\max}})`` is the half-width of a mode that survives for one transit of light, with ``D`` the
 largest extent of the design region.
 
 In 3D Maxwell the dipole's own near field adds ``-s/ω^2 + d`` to ``G``, with ``s ∝ 1/h^3`` and ``d ∝ 1/h`` on a grid of step ``h``. Both are real

@@ -61,9 +61,9 @@ give v = A⁻¹b, y = A⁻¹Mv, w = A⁻¹My, and from them the Padé estimate o
 source excites, ω̂₀² = ω² + vᵀMv / vᵀMy, with an exact holomorphic gradient. The objective is
 log LDOS at Re ω̂₀, and its gradient includes the motion of ω̂₀.
 
-Before any mode dominates, the one-pole fit can land anywhere. The LDOS is therefore evaluated at most Γₜ/8 from ω, with Γₜ = 1/(nD) the
-transit half-width (D the design region's extent, n = √Re ε_max). In 3D the space around the design has broad modes of its own. Over a
-range of Γₜ, or Γₜ/4 on a smaller test problem, they keep it from being [eliminated](../solve/README.md#condensation).
+Before any mode dominates, the one-pole fit can land anywhere. The [condensed](../solve/README.md#condensation) system holds up to Γₜ/8 from ω, with
+Γₜ = 1/(nD) the transit half-width (D the design region's extent, n = √Re ε_max). Farther away the LDOS is computed on the whole grid, which
+costs more and gives the same number.
 
 For `Maxwell3D` the estimate uses ω²(G − d) in place of G = bᵀA⁻¹b, which keeps the dipole's near field out ([`near_field`](../solve/ldos.jl)). Without it the
 optimizer stalls on fine grids. A cylindrical cavity (ε = 12, 600 solves, LDOS checked at resolution 200):
@@ -92,16 +92,16 @@ ratio (new / old, geometric mean, 95 % interval), equal random starts and equal 
 
 | problem | 300 solves | 1000 solves |
 |:---|---:|---:|
-| 1D, 3 λ, ε = 6 | 0.91 (0.70–1.15) | 1.07 (0.94–1.23) |
-| 2D E_z, 1.6 λ, ε = 9 | 0.97 (0.47–1.87) | 0.90 (0.58–1.39) |
-| 2D H_z, 1.6 λ, ε = 9 | 1.60 (0.86–2.62) | 1.55 (1.09–2.24) |
-| 2D E_z, source off center | 1.11 (0.79–1.56) | 1.14 (0.84–1.58) |
-| 3D Maxwell, cylindrical grid, ε = 9 | 2.27 (1.44–3.62) | 2.38 (1.44–4.06) |
-| 3D Maxwell, full grid, 0.8 λ, ε = 12 | **0.42 (0.26–0.71)** | **0.58 (0.31–1.15)** |
-| 2D E_z, 2 λ, ε = 6, source outside | 1.67 (1.28–2.23), 600 solves | |
+| 1D, 3 λ, ε = 6 | 0.55 (0.30–0.91) | 0.62 (0.34–1.02) |
+| 2D E_z, 1.6 λ, ε = 9 | 0.41 (0.04–1.63) | 1.23 (0.87–1.75) |
+| 2D H_z, 1.6 λ, ε = 9 | 1.73 (1.24–2.43) | 1.45 (0.99–2.14) |
+| 2D E_z, source off center | 0.91 (0.63–1.27) | 0.92 (0.69–1.19) |
+| 3D Maxwell, cylindrical grid, ε = 9 | 1.86 (1.33–2.64) | 2.31 (1.54–3.60) |
+| 3D Maxwell, full grid, 0.8 λ, ε = 12 | 0.95 (0.43–2.10) | 0.74 (0.29–1.93) |
 
-16 starts each, 12 for the full 3D grid at 1000 and for the source outside. Filter radius 0.06 λ in 1D, 0.12 λ in 2D and on the cylindrical grid, 0.15 λ in full 3D. On the full 3D grid the
-new method is worse: 2 of 12 starts were better at 1000 solves. With ε = 6 the full 3D grid gives 0.88 (0.67–1.13), 12 starts at 300 solves. The cause is not known. The gray stage often ends in a weak design there.
+16 starts each, 12 for the full 3D grid. Filter radius 0.06 λ in 1D, 0.12 λ in 2D and on the cylindrical grid, 0.15 λ in full 3D. In 1D some starts end
+at a tenth of the usual LDOS. One E_z start of 16 ended off target at 300 solves, which counts as LDOS 0.001 and pulls that mean down. An earlier
+set of 12 starts gave 0.58 (0.31–1.15) on the full 3D grid at 1000 solves, with the LDOS evaluated at most Γₜ/8 from ω.
 
 Time per solve, one thread, against version 0.5.1: 0.86× for H_z and 0.56× for E_z (resolution 20), 0.70× and 0.84× on the full 3D grid (resolution 12 and 16).
 
@@ -123,7 +123,12 @@ Factors are LDOS ratios to the method above, unless stated otherwise.
 - Ending the gray and binary stages when progress slows, and cycling between them until the budget ends: 0.83× at 300 solves and 0.87× at 1000
   over the six problems of the table. On the full 3D grid it changes 0.58 to 0.65 of the old LDOS, within the noise.
 - Penalty weight ν equal to the multiplier: runs stall far off target.
-- Evaluating the LDOS up to Γₜ from ω: in 3D the exterior cannot be eliminated, and a run takes 7 times as long.
+- Evaluating the LDOS at most Γₜ/8 from ω instead of on the whole grid: the same within the noise (0.95×, 0.79–1.18, at 1000 solves), and it is not the LDOS
+  at the resonance.
+- Accepting a step when the LDOS at ω itself goes up, instead of by the penalty: 0.83× at 1000 solves. The penalty accepts steps that lower that
+  LDOS (a quarter of them), and the freedom helps.
+- β from the designs: 1/β = length of the last step / distance from the start, never decreasing, with β = 1 at the start. 0.69× at 1000 solves. In
+  12 runs β reached ∞ after 84–417 solves, before the topology is good.
 - Averaging the LDOS over a frequency window as wide as the detuning, as version 0.5.1 did: 1.00× in that version.
 
 **With earlier versions of the optimizer** (ratios to the version of the time)

@@ -29,8 +29,8 @@ Callable objective `o(p, g) -> f`: `f = log L`, the LDOS at the frequency `Re ω
 excites ([`source_pole`](@ref)), with its gradient written into `g`. The resonance moves with the design, and the
 gradient includes that. `maximize_on_target` keeps `Re ω̂₀` on the target frequency.
 
-At a random start no mode dominates and the estimate `ω̂₀` can lie anywhere, so the LDOS is evaluated at most `reach` from
-the target (`_reach`), where the condensed system is exact.
+At a random start no mode dominates and the estimate `ω̂₀` can lie anywhere. Farther than `reach` (`_reach`) from the target the
+condensed system does not hold, and the LDOS is computed on the whole grid.
 
 One factorization of the condensed system (`condense`) per call, at the target: the field at `Re ω̂₀` lies nearly in the
 span of the three fields that give the pole, unless `Re ω̂₀` is far off (then a second factorization finds it).
@@ -68,19 +68,24 @@ function (o::ResonanceObjective)(p::AbstractVector, g::AbstractVector)
     o.factorizations += 1
     ω̂, gω̂, V = source_pole(prob, ε, ω, b; F, near_field = c.near_field)::_Pole
     o.pole, o.detuning_gradient = ω̂, material_vjp(c.physics, design, p, gω̂)::Vector{Float64}
-    δ = real(ω̂) - ω
-    ωr = ω + clamp(δ, -o.reach, o.reach)
+    ωr = real(ω̂)
+    L, gε, dω = abs(ωr - ω) <= o.reach ? _ldos_near_target(o, ε, ωr, b, V) : ldos_gradient(c.physics, ε, ωr, c.source)
+    gε = gε .+ dω .* gω̂                           # δL = ∂L/∂ω Re(δω̂₀)
+    push!(o.history.value, L / c.ldos_scale)
+    push!(o.history.ω₀, ω̂)
+    (isfinite(L) && L / c.ldos_scale > 0) || throw(PrecisionLimitError(L / c.ldos_scale, NaN))
+    g .= material_vjp(c.physics, design, p, gε ./ L)::Vector{Float64}
+    log(L / c.ldos_scale)
+end
+
+# The LDOS at `ωr`, within reach of the target, and its gradient. `V` and the last factorization are those of the pole at the target.
+function _ldos_near_target(o::ResonanceObjective, ε, ωr, b, V)
+    prob, F = o.problem.condensed, o.factorization
     A = system_matrix(prob, ε, ωr)
     v = isreal(b) ? _solve_in_span(A, b, V, F)::Union{Nothing, Vector{ComplexF64}} : nothing
     if v === nothing
         F = o.factorization = _factor(prob, A, F)
         v = (F \ b)::Vector{ComplexF64}
     end
-    L, gε, dω, _ = ldos_gradient(prob, ε, ωr, b; F, v)::Tuple{Float64, Vector{ComplexF64}, Float64, Float64}
-    abs(δ) < o.reach && (gε = gε .+ dω .* gω̂)      # δL = ∂L/∂ω Re(δω̂₀)
-    push!(o.history.value, L / c.ldos_scale)
-    push!(o.history.ω₀, ω̂)
-    (isfinite(L) && L / c.ldos_scale > 0) || throw(PrecisionLimitError(L / c.ldos_scale, NaN))
-    g .= material_vjp(c.physics, design, p, gε ./ L)::Vector{Float64}
-    log(L / c.ldos_scale)
+    ldos_gradient(prob, ε, ωr, b; F, v)
 end

@@ -149,7 +149,7 @@ function _transit_width(d::DesignRegion)
     1 / (sqrt(real(d.ε_max)) * _extent(d.grid, d.indices))
 end
 
-# How far from the target the optimizer evaluates the LDOS: an eighth of Γ_t. On target it does not matter: a resonance is far
-# narrower. In 3D the empty space around the design has broad modes of its own, and over a wider range `Condensed` cannot
+# How far from the target `Condensed` holds: an eighth of Γ_t. Farther away the whole grid is solved, which changes the cost and not
+# the result. In 3D the empty space around the design has broad modes of its own, and over a wider range `Condensed` cannot
 # eliminate it (tried: Γ_t, Γ_t/2, Γ_t/4).
 _reach(d::DesignRegion) = _transit_width(d) / 8
