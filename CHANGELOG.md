@@ -2,6 +2,13 @@
 
 Versions follow [semantic versioning](https://semver.org): before 1.0, a new minor version can break scripts.
 
+## Unreleased
+
+- `optimize_gray` and `optimize_binary` use the method of the Optics Express paper: they maximize the LDOS at the resonance, with the resonance held at the
+  target frequency. The averaged LDOS, the separate return to the target after each step and the cycling between gray and binary are gone. Calls and results
+  look the same; the designs differ. Measured at equal solves, the LDOS is about 1.5 times higher for H_z and 2.3 times on cylindrical grids, about equal in 1D and for E_z, and
+  lower on full 3D grids (0.4–0.6 times).
+
 ## 0.5.1
 
 - `optimize_gray` and `optimize_binary` find much better designs for `Maxwell3D`, most of all on fine grids: the near field of the dipole, which

@@ -23,7 +23,7 @@ What is checked and how. Read this before adding or changing a test.
 - `architecture.jl` uses only Base so it runs without the package
   environment. A new documented directory goes in its `DOC_DIRS`.
 - Gradient FD checks must test a pure function of its input: create a fresh
-  `PoleObjective` (or call it at the same points) so no cached state leaks in.
+  `ResonanceObjective` (or call it at the same points) so no cached state leaks in.
 - Each file must run on its own: define ω and the problems it uses, never rely on an earlier file.
 - Never weaken, skip or delete a test to make it pass. If a tolerance is wrong, measure the right one and
   say how in a comment.

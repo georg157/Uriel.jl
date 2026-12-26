@@ -109,7 +109,7 @@ end
     )
 end
 
-@testset "source pole and pole-matched objective ($(D)D)" for D in (1, 2)
+@testset "source pole and objective ($(D)D)" for D in (1, 2)
     rngp = MersenneTwister(31)          # own stream: leaves the shared one untouched
     g = D == 1 ? Grid(2.0; resolution = 15) : Grid((1.6, 1.6); resolution = 10)
     d =
@@ -134,20 +134,20 @@ end
     for binary in (false, true)
         D == 1 && binary && continue     # binary needs a filtered design (2D case)
         cc = binary ? Uriel.Optimize._binary(c) : c
-        @testset "PoleObjective binary=$binary" begin
-            o = PoleObjective(cc)
+        @testset "ResonanceObjective binary=$binary" begin
+            o = ResonanceObjective(cc)
             gp = zeros(length(p0))
             o(p0, gp)
             @test check_gradient(p -> o(p, zeros(length(p))), gp, p0; rng = rngp, h = 1e-6, rtol = 1e-5)
-            # capped window W = Γt (no resonance near ω yet): W no longer moves with the pole
-            oc = PoleObjective(cc)
-            oc.Γt = abs(o.pole - ω) / 2
+            # a resonance out of reach: the LDOS is taken at the limit, which does not move with it
+            oc = ResonanceObjective(cc)
+            oc.reach = abs(real(o.pole) - ω) / 2
             gc = zeros(length(p0))
             oc(p0, gc)
             @test check_gradient(p -> oc(p, zeros(length(p))), gc, p0; rng = rngp, h = 1e-6, rtol = 1e-5)
-            if !binary    # ∇δ, which the ridge and the retraction use
+            if !binary    # ∇δ, which keeps the resonance on target
                 o(p0, zeros(length(p0)))
-                dδ = detuning_gradient(o)
+                dδ = o.detuning_gradient
                 @test check_gradient(
                     p -> (o(p, zeros(length(p))); real(o.pole) - ω),
                     dδ,
@@ -156,44 +156,29 @@ end
                     h = 1e-6,
                     rtol = 1e-5,
                 )
-                on = PoleObjective(c; pinned = true)
-                gt = zeros(length(p0))
-                on(p0, gt)
-                @test abs(dot(gt, dδ)) <= 1e-10 * norm(gt) * norm(dδ)     # tangent to δ = 0
                 # with pixels at the bounds: tangent on the free pixels, held ones point outward
                 pb = clamp.(2 .* rand(rngp, length(p0)) .- 0.5, 0, 1)
                 g0 = randn(rngp, length(p0))
-                gb = Uriel.Optimize._tangent!(copy(g0), dδ, pb)
+                gb = g0 .- Uriel.Optimize._multiplier(g0, dδ, pb) .* dδ
                 held = ((pb .<= 0) .& (gb .<= 0)) .| ((pb .>= 1) .& (gb .>= 0))
                 @test abs(dot(gb .* .!held, dδ .* .!held)) <= 1e-10 * norm(gb) * norm(dδ)
                 @test any(held) && any((pb .<= 0) .& .!held)   # both kinds of bound pixel occur
             end
         end
     end
-    @testset "retract onto δ = 0" begin
-        o = PoleObjective(c; pinned = true)
-        # start from a design whose pole lies within its linewidth of ω
+    @testset "onto δ = 0" begin
+        o = ResonanceObjective(c)
+        evaluate(p) = Uriel.Optimize._evaluate(o, p)
         r = optimize_gray(c, p0; maxeval = 300)
-        q = retract(o, clamp.(r.p .+ 1e-3 .* randn(rngp, length(p0)), 0, 1); tol = 1e-6)
-        n = o.factorizations
-        g1 = zeros(length(q))
-        f1 = o(q, g1)
-        @test abs(real(o.pole) - ω) <= 1e-6 * abs(imag(o.pole))
-        @test o.factorizations == n                  # the retraction's factorization is reused
-        # a retraction from a point just evaluated reuses its factorization, and the reuse
-        # leaves the objective a pure function of p, to round-off: repeating a call moves f by up to
-        # 1e-13 and g by up to 1e-6 relative at Q = 7e8 (150 repeats), whether or not anything is reused
-        @test retract(o, q; tol = 1e-6) == q && o.factorizations == n
-        g2 = zeros(length(q))
-        @test isapprox(o(q, g2), f1; atol = 1e-11) && isapprox(g2, g1; rtol = 1e-5) && o.factorizations == n
-        # from a nearby point, one factorization: the first step uses an estimate, the result an exact solve
-        z = retract(o, clamp.(q .+ 1e-4 .* randn(rngp, length(q)), 0, 1))
-        @test o.factorizations == n + 1
-        exact = PoleObjective(c)
-        exact(z, zeros(length(z)))
-        @test abs(real(exact.pole) - ω) <= 0.1 * abs(imag(exact.pole))
+        x = evaluate(clamp.(r.p .+ 1e-3 .* randn(rngp, length(p0)), 0, 1))
+        y = evaluate(Uriel.Optimize._onto_target(x.p, x))
+        @test abs(y.δ) < abs(x.δ) / 10                 # the linear model of δ is right to first order
+        z = Uriel.Optimize._reach_target(evaluate, x, () -> true)
+        @test Uriel.Optimize._on_target(z)
+        again = evaluate(z.p)                          # a pure function of p, whatever was evaluated before
+        @test isapprox(again.f, z.f; atol = 1e-11) && isapprox(again.gf, z.gf; rtol = 1e-5)
     end
-    @testset "retract stays finite when every pixel that moves δ is held" begin
+    @testset "steps stay finite where almost no pixel moves the resonance" begin
         g1 = Grid((3.0,); resolution = 20)
         d1 = DesignRegion(
             g1,
@@ -206,11 +191,9 @@ end
         # away from interfaces ∂ε/∂p is exactly 0 at β = ∞, and so small at β = 1000 that its square underflows
         for β in (1000, Inf), width in 1:5
             sharp = Uriel.Optimize._sharpened(c1, β)
-            p = [i <= width ? 0.9 : 0.1 for i in 1:length(d1)]
-            @test all(isfinite, retract(PoleObjective(sharp), p))
-            g = zeros(length(d1))
-            PoleObjective(sharp; pinned = true)(p, g)
-            @test all(isfinite, g)
+            x = Uriel.Optimize._evaluate(ResonanceObjective(sharp), [i <= width ? 0.9 : 0.1 for i in 1:length(d1)])
+            @test isfinite(x.multiplier) && all(isfinite, x.gf)
+            @test all(isfinite, Uriel.Optimize._onto_target(x.p, x))
         end
     end
     @testset "stage leave rule" begin
@@ -226,16 +209,18 @@ end
         @test findfirst(n -> r(grow(min(n, 20)), n, true), 1:60) !== nothing     # stalled: leaves
         r = rule()
         @test findfirst(n -> r(grow(min(n, 20)), n, n == 1), 1:60) !== nothing   # one resonance is enough
+        r = rule()
+        @test findfirst(n -> r(1.0, n, true), 1:60) !== nothing                  # no gain at all: leaves
     end
     @testset "optimize_gray leave, optimize_binary" begin
         r = optimize_gray(c, p0; maxeval = 300)
-        rl = optimize_gray(c, p0; maxeval = 300, leave = (v, n, resonant) -> true)   # leaves on reaching the ridge
-        @test rl.evaluations < r.evaluations && abs(rl.constraint) < 1 / rl.Q    # within the linewidth
+        rl = optimize_gray(c, p0; maxeval = 300, leave = (L, n, resonant) -> resonant)
+        @test rl.evaluations < r.evaluations && rl.return_code == :LEFT
         if D == 1       # unfiltered pixels: the binary map has no gradient
             @test_throws ArgumentError optimize_binary(c, p0)
         else
             b = optimize_binary(c, p0; maxeval = 300)
-            @test 300 <= b.evaluations <= 320 && b.return_code == :MAXEVAL_REACHED   # may finish a retraction
+            @test 300 <= b.evaluations <= 301 && b.return_code == :MAXEVAL_REACHED
             ρ = Uriel.Design.projected_density(Uriel.Optimize._binary(c).design, b.p)
             @test count(x -> 0 < x < 1, ρ) < length(ρ) / 2     # binary up to interface pixels
             @test b.value > 0 && abs(b.constraint) < 1e-3
@@ -287,54 +272,35 @@ Uriel.Waves.mass_vjp(g::GeneralMass, a...) = Uriel.Waves.mass_vjp(g.P, a...)
         ε = material(c.physics, c.design, p)
         R = system_matrix(q.condensed, ε, ω + 0.1im)
         @test norm(R - transpose(R)) <= 1e-12 * norm(R)
-        width = PoleObjective(q).Γt
+        reach = ResonanceObjective(q).reach
         pole(p) = source_pole(c.physics, material(c.physics, c.design, p), ω, c.source; c.near_field)[1]
-        for Γt in (width, width / 3)
+        for limit in (reach, reach / 3)
             function reference(p)
-                ε, ωc = material(c.physics, c.design, p), ω + im * min(abs(pole(p) - ω), Γt)
-                log(ldos_gradient(c.physics, ε, ωc, c.source; c.near_field)[1] / c.ldos_scale)
+                ωr = ω + clamp(real(pole(p)) - ω, -limit, limit)
+                log(ldos(c.physics, material(c.physics, c.design, p), ωr, c.source) / c.ldos_scale)
             end
-            o = PoleObjective(q)
-            o.Γt = Γt
+            o = ResonanceObjective(q)
+            o.reach = limit
             gp = zeros(length(p))
             @test o(p, gp) ≈ reference(p) atol = 1e-8
             @test o.pole ≈ pole(p) rtol = 1e-6
             @test check_gradient(reference, gp, p; rng, h = 1e-6, rtol = 1e-4)
         end
         # frequencies between the sample points of the exterior
-        for t in (0.13, 0.62)
-            ωc = ω + im * t * width
+        for t in (-0.62, 0.13)
+            ωc = ω + t * reach
             @test ldos(q.condensed, ε, ωc, c.source[q.condensed.keep]) ≈ ldos(c.physics, ε, ωc, c.source) rtol = 1e-8
         end
     end
-    @testset "pole estimate at a nearby design, $name" for (name, c) in (cases[1], cases[6])
-        c = condense(c)
-        q, b = c.condensed, c.source[c.condensed.keep]
-        o = PoleObjective(c; pinned = true)
-        p = fill(0.5, length(c.design))
-        o(p, zeros(length(p)))
-        ε = Uriel.Solve.material(c.physics, c.design, p .+ 0.05 .* randn(MersenneTwister(5), length(p)))
-        exact = source_pole(q, ε, ω, b)
-        @test system_matrix(q, ε, ω) * exact[3] ≈ exact[4]
-        ω̂, gω̂ = Uriel.Solve._estimate_pole(o.near, q, ε, b; tol = 1e-12, most = 20)
-        @test ω̂ ≈ exact[1] rtol = 1e-8
-        @test gω̂ ≈ exact[2] rtol = 1e-4
-        @test Uriel.Solve._estimate_pole(o.near, q, ε, b; most = 0) === nothing      # not settled: solve exactly
-    end
-    @testset "no pole estimate where the stiffness moves with the design" begin
-        o = PoleObjective(last(cases[4]); pinned = true)
-        o(fill(0.5, length(o.problem.design)), zeros(length(o.problem.design)))
-        @test o.near === nothing
-    end
-    @testset "window field in the span of the pole's fields" begin
+    @testset "field at the resonance in the span of the pole's fields" begin
         c = last(cases[1])
         q = condense(c).condensed
         bk = c.source[q.keep]
         ε = permittivity(c.design, fill(0.5, length(c.design)))
         F = Uriel.Solve._factor(system_matrix(q, ε, ω))
         V = source_pole(q, ε, ω, bk; F)[3]
-        for W in (1e-3, 1e-2)
-            A = system_matrix(q, ε, ω + im * W)
+        for δ in (1e-3, -1e-2)
+            A = system_matrix(q, ε, ω + δ)
             @test Uriel.Solve._solve_in_span(A, bk, V, F) ≈ A \ bk rtol = 1e-5
         end
         @test Uriel.Solve._solve_in_span(system_matrix(q, ε, ω + 2im), bk, V, F; most = 3) === nothing
@@ -360,10 +326,11 @@ Uriel.Waves.mass_vjp(g::GeneralMass, a...) = Uriel.Waves.mass_vjp(g.P, a...)
         q = @test_logs (:warn, r"sharp resonance") match_mode = :any condense(c)
         @test system_size(q.condensed) == system_size(c.physics)
         p = fill(0.4, length(d))
-        o, gp = PoleObjective(q), zeros(length(p))
+        o, gp = ResonanceObjective(q), zeros(length(p))
         ε = permittivity(d, p)
         ω̂ = source_pole(c.physics, ε, c.ω, c.source)[1]
-        @test o(p, gp) ≈ log(ldos(c.physics, ε, c.ω + im * min(abs(ω̂ - c.ω), o.Γt), c.source) / c.ldos_scale) atol =
+        @test o(p, gp) ≈
+              log(ldos(c.physics, ε, c.ω + clamp(real(ω̂) - c.ω, -o.reach, o.reach), c.source) / c.ldos_scale) atol =
             1e-7
     end
 end

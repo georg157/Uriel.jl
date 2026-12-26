@@ -6,8 +6,8 @@ the run time.
 
 | task | function | method |
 |:---|:---|:---|
-| optimize a binary design | [`optimize_binary`](@ref) | [gray, ramp and binary stages](#Binary-optimizer) |
-| optimize a gray design | [`optimize_gray`](@ref) | [climb, then ridge following](#Ridge-following-optimizer) |
+| optimize a binary design | [`optimize_binary`](@ref) | [gray, then binary](#Binary-optimizer) |
+| optimize a gray design | [`optimize_gray`](@ref) | [LDOS at the resonance, resonance on target](#Gray-optimizer) |
 | find a resonance and its ``Q`` | [`resonance`](@ref) | [shift-invert Arnoldi](#Resonances) |
 | bound the LDOS of any design | [`ldos_bound`](@ref) | [Lagrange duality](#Duality-bound) |
 
@@ -16,46 +16,42 @@ material loss. Use `optimize_gray` for studies of the unconstrained problem, or 
 
 ## Optimizers
 
-### Ridge-following optimizer
+### Gray optimizer
 
-[`optimize_gray`](@ref) maximizes the [pole-matched objective](#Pole-matched-objective) over ``p ∈ [0,1]^n`` at a fixed projection, in two
-phases.
+[`optimize_gray`](@ref) solves the paper's problem at a fixed projection: maximize the LDOS at the resonance, subject to the
+resonance being at the target,
 
-1. **Climb.** [Bound-constrained L-BFGS](#Bound-constrained-L-BFGS) runs until the source excites a resonance, meaning a pole whose
-   half-width ``Γ = -\operatorname{Im} \hat ω_0`` is below the transit half-width ``Γ_t``, and the target lies within it, ``|\operatorname{Re} \hat ω_0 - ω| ≤ Γ``.
-2. **Ridge.** Each trial point is [retracted](#Retraction) onto ``\operatorname{Re} \hat ω_0 = ω``, and the gradient is projected onto the tangent of
-   that surface. This is Riemannian L-BFGS with transport by projection [1].
+```math
+\max_{p ∈ [0,1]^n} \; \log \mathrm{LDOS}\big(\operatorname{Re} \hat ω_0(p)\big) \quad \text{subject to} \quad \operatorname{Re} \hat ω_0(p) = ω .
+```
 
-At high ``Q`` the ridge is narrower than any useful step, so a straight step leaves it, while steps along it can remain long.
+Every [step](#Search) improves the LDOS and corrects the frequency at once.
 
-- **Assumes** a single dominant resonance near ``ω`` once the climb ends.
-- **Cost**: `maxeval` counts pole solves, each one factorization: one per design evaluated, plus the Newton steps of the retraction. The second
-  factorization that a [wide window](#Pole-matched-objective) needs is not counted. Three 2D runs with `maxeval = 300` evaluated
-  283 to 289 designs each.
+- **Assumes** a single dominant resonance near ``ω`` once the search is under way.
+- **Cost**: `maxeval` counts pole solves, each one factorization, one per design evaluated. The second factorization that a
+  resonance far from the target needs is not counted.
 - **Fails** when the material is lossless and ``Q`` reaches about ``10^{14}``–``10^{15}``: ``\operatorname{Im} ω_0`` is then below round-off, and the LDOS is
   noise. The run stops with `:STALLED`. Give `ε_max` a positive imaginary part.
-- **Returns** a local optimum. Along the ridge the landscape is a valley with 2–4 stiff concave directions (2D, resolution 30),
-  which limits the step length.
+- **Returns** a local optimum.
 
 ### Binary optimizer
 
-[`optimize_binary`](@ref) repeats passes of three stages, each a run of the gray optimizer:
+[`optimize_binary`](@ref) runs the same search twice:
 
-1. **Gray**, at the problem's own ``β``.
-2. **Ramp**: ``β`` doubles until the design survives the step to ``β = ∞``, meaning that the binary design, retracted onto the ridge, keeps at
-   least half the LDOS. A detuning of ``Γ`` costs the same factor.
-3. **Binary**: ``β = ∞`` with [subpixel smoothing](#Subpixel-smoothed-projection), for at least as many evaluations as everything before it.
+1. **Gray**, at the problem's own ``β``, for half the budget.
+2. **Binary**: ``β = ∞`` with [subpixel smoothing](#Subpixel-smoothed-projection), for the rest. Every accepted design has the target within the
+   resonance's half-width.
 
-A stage ends when ``\log \mathrm{LDOS}`` gained three times more slowly per evaluation in its second half than in its first, but never
-before that stage has seen a resonance. While passes improve, the next one starts from the best binary design. The rest of the budget
-then goes to a binary stage.
+In between, the binary version of the gray design is moved onto the target by Newton's method. If it keeps less than half the LDOS (a detuning of
+``Γ`` costs the same factor), ``β`` doubles, a short stage adapts the design to it, and the binary version is tried again. That stage ends when
+``\log \mathrm{LDOS}`` gained three times more slowly per evaluation in its second half than in its first. If the binary stage ends before the
+budget, the same starts again from the best binary design.
 
 - **Assumes** a filtered design. Without a filter the ``β = ∞`` map has no gradient, and the function throws an error.
 - **Cost**: `maxeval` counts pole solves over all stages, as in `optimize_gray`.
 - **Fails** when the budget ends before a resonance has formed. The result then has a low ``Q`` and may be off target; check
   `result.constraint`, the relative detuning, and increase `maxeval` or change the start.
-- **Depends on the start.** With the source outside the design region, two starts gave LDOS 168 and 268 (2D, resolution 30, 1000
-  factorizations).
+- **Depends on the start.** Try several.
 
 Measured results in 2D and 3D are in
 [`benchmark/`](https://github.com/georg157/Uriel.jl/tree/main/benchmark).
@@ -66,8 +62,7 @@ Three properties are proven in Lean 4 for a model of the algorithm
 ([statements and proofs](https://github.com/georg157/Uriel.jl/tree/main/proofs)):
 
 - every run terminates, after at most as many stages as the budget has pole solves;
-- no accepted iterate repeats within one run of L-BFGS (the climb or the ridge of a stage), and the successive best binary designs are
-  distinct;
+- no design becomes the best design twice, within one run of the search or among the binary designs;
 - if the objective is bounded above, only finitely many steps gain more than any fixed amount.
 
 Convergence of the gradient to zero follows from Zoutendijk's theorem [2] only where the gradient is Lipschitz, which fails where the
@@ -75,7 +70,7 @@ dominant pole switches from one mode to another. The global maximum is not guara
 
 ## Components of the optimizers
 
-### Pole-matched objective
+### Objective and constraint
 
 Let ``v = A^{-1}b`` and ``y = A^{-1}Mv``, with ``A = A(ω)``. The resonance that the source excites is estimated by
 
@@ -85,29 +80,24 @@ Let ``v = A^{-1}b`` and ``y = A^{-1}Mv``, with ``A = A(ω)``. The resonance that
 
 With ``G(ζ) = b^T A^{-1} b`` and ``ζ = ω^2``, the correction is ``2G'/G''``, the pole of the model ``G ≈ g_0 + g_1/(ζ_0 - ζ)``. This is the ``[1/1]``
 Padé approximant of ``G``, the lowest order of the Padé-via-Lanczos approach to transfer functions [3]. A third solve, ``w = A^{-1}My``, gives its
-derivative with respect to ``ε``. The objective is the LDOS at a complex frequency,
+derivative with respect to ``ε``. The objective is ``f = \log \mathrm{LDOS}(\operatorname{Re} \hat ω_0)`` and the constraint
+``δ = \operatorname{Re} \hat ω_0 - ω = 0``. The gradient of ``f`` includes the motion of the resonance, ``∂\mathrm{LDOS}/∂ω · δ\operatorname{Re} \hat ω_0``.
 
-```math
-f(p) = \log \operatorname{Im}\left(b^† A(ω + iW)^{-1} b\right), \qquad W = \min\left(|\hat ω_0 - ω|,\, Γ_t\right), \qquad Γ_t = \frac{1}{D\sqrt{\operatorname{Re} ε_{\max}}},
-```
-
-which equals the LDOS averaged over a Lorentzian of half-width ``W`` [4]. Far from the target the window is wide and the objective smooth. On
-target, ``W`` is the half-width of the resonance. ``D`` is the largest extent of the design region, so ``Γ_t`` is the
-half-width of a mode that survives for one transit of light.
+At a random start no mode dominates and the estimate can lie anywhere. The LDOS is therefore evaluated at most ``Γ_t/8`` from the target, where
+the [condensed](#Condensation) system is exact. ``Γ_t = 1/(D\sqrt{\operatorname{Re} ε_{\max}})`` is the half-width of a mode that survives for one transit of light, with ``D`` the
+largest extent of the design region.
 
 In 3D Maxwell the dipole's own near field adds ``-s/ω^2 + d`` to ``G``, with ``s ∝ 1/h^3`` and ``d ∝ 1/h`` on a grid of step ``h``. Both are real
-and do not affect the LDOS at a real frequency, but at ``ω + iW`` they would swamp it: at resolution 80, empty space would read 600 instead of 1. For
-`Maxwell3D`, ``ζ(G - d)`` therefore takes the place of ``G`` in the estimate, and ``\operatorname{Im}[(ω+iW)^2(G - d)]/ω^2`` that of the LDOS. The
-near field is then a real constant, and at ``W = 0`` nothing changes. ``d`` is the same in every material and is computed once, in vacuum.
+and do not affect the LDOS, but they would swamp the estimate of the resonance. For `Maxwell3D`, ``ζ(G - d)`` therefore takes the place of ``G`` there: the
+near field is then a constant. ``d`` is the same in every material and is computed once, in vacuum.
 
-- **Implementation**: [`PoleObjective`](https://github.com/georg157/Uriel.jl/blob/main/src/optimize/objective.jl) and
+- **Implementation**: [`ResonanceObjective`](https://github.com/georg157/Uriel.jl/blob/main/src/optimize/objective.jl) and
   [`source_pole`](https://github.com/georg157/Uriel.jl/blob/main/src/solve/pole.jl).
 - **Assumes** that ``A`` is linear in ``ω^2`` (nondispersive materials and a PML at fixed frequency), up to the correction for
   [condensed](#Condensation) systems.
 - **Exact** for one resonance on a background that is constant in ``ω^2``.
-- **Cost**: one factorization and three solves; a second factorization is needed in 5–20 % of evaluations, when the window is wide.
+- **Cost**: one factorization and three solves; a second factorization when the resonance is far from the target.
 - **Fails** when no mode dominates, for example at a random start: the estimate can then lie anywhere, including the upper half-plane.
-  The cap ``Γ_t`` handles this case.
 
 ### Bandwidth-averaged LDOS
 
@@ -123,26 +113,20 @@ by contour integration, because ``A^{-1}`` is analytic in the upper half-plane f
 - **Implementation**: [`averaged_ldos`](https://github.com/georg157/Uriel.jl/blob/main/src/solve/ldos.jl), also the quantity bounded by `ldos_bound(problem; q_bandwidth)`.
 - **Assumes** passive materials. With the PML at fixed frequency, the identity holds up to ``O(1/Q_\mathrm{bw})``.
 - **As an objective** at a fixed window it rewards ``Q`` only up to about ``Q_\mathrm{bw}``, which would otherwise have to be raised by a schedule. The
-  pole-matched objective sets the window from the resonance instead.
+  optimizers take the LDOS at the resonance instead.
 
-### Retraction
+### Search
 
-[`retract`](https://github.com/georg157/Uriel.jl/blob/main/src/optimize/ridge.jl) solves ``Δ(p) = \operatorname{Re} \hat ω_0(p) - ω = 0`` by Newton's method along ``\nabla Δ``, with an active set for the
-bounds: a variable that the step would push past 0 or 1 is held there and the step recomputed.
+[`maximize_on_target`](https://github.com/georg157/Uriel.jl/blob/main/src/optimize/search.jl) is sequential quadratic programming [2, chapter 18] with limited-memory BFGS curvature [5].
 
-- **Stops** within ``0.1\,Γ``, usually after one Newton step; also when a step fails to halve ``|Δ|``, or after 20 steps.
-- **Cost**: usually one factorization, at the point it returns. For scalar waves and Maxwell's equations, the first step takes ``\hat ω_0`` and its
-  gradient from an estimate: the pole solve projected onto the fields of the last design and corrected with the factorization of that design. In
-  TE polarization, acoustics and elasticity the stiffness changes too, there is no estimate, and each step costs a factorization more.
-- **Fails** when every free variable is at a bound, in which case it returns the best clamped step.
+1. **Direction**: the L-BFGS step for the slope along the constraint, ``\nabla f - μ \nabla δ``, with ``μ`` the multiplier of ``δ = 0``.
+2. **Correction**: the end of the step is moved to the nearest point of the box where the linear model of ``δ`` is zero, a problem with one unknown.
+3. **Acceptance**: the step is halved until Powell's exact penalty ``-f + ν|δ|`` falls enough, with ``ν ≥ 2|μ|``. If the full step fails, its frequency is
+   corrected once more first (second-order correction).
 
-### Bound-constrained L-BFGS
-
-[`lbfgs_box`](https://github.com/georg157/Uriel.jl/blob/main/src/optimize/lbfgs.jl) is limited-memory BFGS [5] on the free variables, with a strong-Wolfe line search [2, algorithms 3.5–3.6]
-along the path projected onto ``[0,1]^n``.
-
-- **Assumes** a smooth objective. A switch of the dominant pole violates this; the memory is cleared after a failed line search.
+- **Assumes** smooth ``f`` and ``δ``. A switch of the dominant pole violates this; the memory is cleared after a failed step.
 - **Parameters**: 10 correction pairs.
+- **Fails** when no pixel that is free to move shifts the resonance: the target is then approached as far as the bounds allow.
 
 ## Design parameterization
 
@@ -190,7 +174,7 @@ Only the design changes between evaluations. All unknowns that it does not touch
 \left(A_{II}(ζ) - Σ(ζ)\right) v_I = b_I, \qquad Σ(ζ) = A_{IE}\, A_{EE}(ζ)^{-1} A_{EI}, \qquad ζ = ω^2 ,
 ```
 
-with ``I`` the kept unknowns and ``E`` the eliminated ones, as in Ref. 10. ``Σ`` is interpolated in ``ζ`` over the segment from ``ω`` to ``ω + iΓ_t``, because the objective is evaluated at a complex frequency that changes with
+with ``I`` the kept unknowns and ``E`` the eliminated ones, as in Ref. 10. ``Σ`` is interpolated in ``ζ`` between ``ω - Γ_t/8`` and ``ω + Γ_t/8``, because the objective is evaluated at a frequency that changes with
 the design.
 
 - **Implementation**: [`condense`](https://github.com/georg157/Uriel.jl/blob/main/src/optimize/problem.jl). The optimizers call it themselves; call `Uriel.Optimize.condense(problem)` to share the set-up between runs.

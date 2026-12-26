@@ -71,9 +71,9 @@ waves = (
     c, full = CavityProblem(P, d, b, ω), CavityProblem(P, d, b, ω; symmetry_reduction = false)
     @test c.physics isa SymmetryReduced && system_size(c.physics) < system_size(P) / 2^D * 1.5
     g, gf = zeros(length(d)), zeros(length(d))
-    @test PoleObjective(c)(p, g) ≈ PoleObjective(full)(p, gf) rtol = 1e-8
+    @test ResonanceObjective(c)(p, g) ≈ ResonanceObjective(full)(p, gf) rtol = 1e-8
     @test g ≈ gf rtol = 1e-6
-    o = PoleObjective(c)
+    o = ResonanceObjective(c)
     @test check_gradient(x -> o(x, zeros(length(x))), g, p; rtol = 1e-4)
 end
 

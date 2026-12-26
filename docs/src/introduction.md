@@ -90,8 +90,8 @@ A detuning of one half-width, ``Γ = ω_r/2Q``, halves the LDOS. At ``Q = 10^5``
 shift caused by almost any change of the design. As a function of the design, the LDOS then has a narrow ridge along
 ``\operatorname{Re} ω_0 = ω``, and gradient ascent is limited to steps as short as the ridge is wide. The method of the
 Optics Express paper [3] solves an eigenproblem at each step, evaluates the LDOS at the resonance and constrains its
-frequency. This package replaces the eigenproblem and the constraint by the
-[pole-matched objective](algorithms.md#Pole-matched-objective) and [ridge following](algorithms.md#Retraction).
+frequency. This package keeps that [objective and constraint](algorithms.md#Objective-and-constraint), but reads the resonance off the
+factorization that the LDOS needs anyway, and meets the constraint within each [step](algorithms.md#Search).
 
 ## Discretization and boundaries
 

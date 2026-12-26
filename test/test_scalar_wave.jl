@@ -103,12 +103,12 @@ end
     c = CavityProblem(TEHelmholtz(g; ω_pml = ω), d, point_source(g, center(g)), ω)
     p0 = 0.3 .+ 0.4rand(rng, length(d))
     # the pole objective (gray and binary) and the detuning gradient, through the generic code
-    o = PoleObjective(c)
+    o = ResonanceObjective(c)
     gp = zeros(length(p0))
     o(p0, gp)
     @test check_gradient(p -> o(p, zeros(length(p))), gp, p0; rng, h = 1e-6, rtol = 1e-5)
     o(p0, zeros(length(p0)))       # back to p0 (the check above moved o)
-    dδ = detuning_gradient(o)
+    dδ = o.detuning_gradient
     @test check_gradient(p -> (o(p, zeros(length(p))); real(o.pole)), dδ, p0; rng, h = 1e-6, rtol = 1e-5)
 end
 

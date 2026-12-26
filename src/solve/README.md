@@ -47,7 +47,6 @@ For more speed, `set_linear_solver!(:pardiso)` switches every factorization to a
 | [`material.jl`](material.jl) | `material`: a design in the form its wave equation solves with |
 | [`symmetry_reduced.jl`](symmetry_reduced.jl) | restriction to symmetric fields |
 | [`condense.jl`](condense.jl) | elimination of the unknowns that the design does not touch |
-| [`estimate.jl`](estimate.jl) | the pole at a nearby design, without a factorization |
 | [`restricted.jl`](restricted.jl) | a problem on part of its unknowns, used by `condense.jl` |
 
 ## Pardiso
@@ -93,11 +92,11 @@ full problem. An exterior with a sharp resonance of its own near ω is not elimi
 warning says so.
 
 **One factorization per evaluation.** The factorization at ω gives the three fields behind the pole. The
-field v at ω + iW, which the LDOS needs, is sought in their span. The correction
-d = F⁻¹(b − A(ω + iW)v) estimates the remaining error and is added to the span until ‖d‖ ≤ √eps ‖v‖
+field v at the resonance frequency Re ω̂₀, which the LDOS needs, is sought in their span. The correction
+d = F⁻¹(b − A(Re ω̂₀)v) estimates the remaining error and is added to the span until ‖d‖ ≤ √eps ‖v‖
 (one or two solves). The LDOS error is second order in the field error, because A = Aᵀ and the projection
 is Galerkin, so it is then at round-off. If the measured convergence rate shows that 8 directions
-would not suffice (a wide window: 5–20 % of evaluations), A(ω + iW) is factorized instead. The choice
+would not suffice (Re ω̂₀ far from ω), A(Re ω̂₀) is factorized instead. The choice
 changes the cost of an evaluation and not its result.
 
 **Measured** time per evaluation (3D: cube, three mirrors, Pardiso on 4 threads; 2D: two mirrors,
@@ -110,4 +109,5 @@ UMFPACK). LDOS and gradient agree with the full problem to 1e-7 or better:
 | 3D, res 14 | 28 224 → 3 100 | 6–10 s | 0.74 → 0.15 s | 0.43 → 0.09 s |
 | 3D, res 20 | 81 900 → 8 428 | 35 s | 3.5 → 0.81 s | 2.7 → 0.47 s |
 
-A random design has a wide window and needs the second factorization; a finished one does not.
+The resonance of a random design lies far from ω and needs the second factorization; that of a finished one does not. The times are from
+version 0.5.1, which evaluated the LDOS at a complex frequency.

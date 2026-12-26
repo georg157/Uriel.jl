@@ -4,7 +4,7 @@
 #
 # Configuration of the paper's 2D runs (Optics Express 34(5), 7629): 4λ × 4λ domain,
 # 3λ × 3λ design region, ε ∈ [1, 6] with a little loss, source offset 1.7λ below center.
-# `optimize_binary` ramps from gray (tanh) to exactly binary designs, with no β schedule.
+# `optimize_binary` goes from gray (tanh) to exactly binary designs, with no β schedule.
 
 using Uriel, Random
 maxeval = parse(Int, get(ENV, "MAXEVAL", "1000"))

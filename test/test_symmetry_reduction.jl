@@ -34,10 +34,10 @@
     @test norm(cf.physics.K * u - r.ω^2 * (mass(cf.physics, ε) * u)) <= 1e-7 * norm(cf.physics.K * u)
     # the pole objective and its gradient agree between the reduced and the full problem
     gr, gf = zeros(length(p)), zeros(length(p))
-    fr, ff = PoleObjective(cr)(p, gr), PoleObjective(cf)(p, gf)
+    fr, ff = ResonanceObjective(cr)(p, gr), ResonanceObjective(cf)(p, gf)
     @test fr ≈ ff rtol = 1e-8
     @test gr ≈ gf rtol = 1e-6
-    o = PoleObjective(cr)
+    o = ResonanceObjective(cr)
     @test check_gradient(x -> o(x, zeros(length(x))), gr, p; rng = MersenneTwister(5), h = 1e-6, rtol = 1e-5)
     # result fields come back on the full grid; the bound delegates to the full grid
     res = optimize_gray(cr, p; maxeval = 20)
@@ -86,7 +86,7 @@ end
         @test system_size(cr.physics) < system_size(cf.physics) / (sym[1] === :c4 ? 5 : 6)
         p = 0.3 .+ 0.4rand(MersenneTwister(7), length(d))
         gr, gf = zeros(length(p)), zeros(length(p))
-        @test PoleObjective(cr)(p, gr) ≈ PoleObjective(cf)(p, gf) rtol = 1e-8
+        @test ResonanceObjective(cr)(p, gr) ≈ ResonanceObjective(cf)(p, gf) rtol = 1e-8
         @test gr ≈ gf rtol = 1e-6
     end
 end
@@ -120,7 +120,8 @@ end
     P = mk(g)
     εmin, εmax =
         name == "acoustic" ? (1.0, 1 / 6 + 1e-3im) :
-        name in ("elastic", "elastic c2") ? (0.1, 1.0 + 0.01im) : (1.0, 6 + 0.01im)
+        # real: a stiffness with a positive imaginary part amplifies, and the LDOS can then be negative
+        name in ("elastic", "elastic c2") ? (0.1, 1.0) : (1.0, 6 + 0.01im)
     d = DesignRegion(g, box_mask(g, (1.0, 1.0)); ε_min = εmin, ε_max = εmax, filter_radius = 0.2, symmetry = sym)
     b = src(g)
     cr = CavityProblem(P, d, b, 2π)
@@ -132,7 +133,7 @@ end
     K = stiffness(cr.physics, ε)
     @test norm(K - transpose(K)) <= 1e-12 * norm(K)
     @test ldos(cr.physics, ε, 2π, cr.source) ≈ ldos(cf.physics, ε, 2π, cf.source) rtol = 1e-8
-    o, of = PoleObjective(cr), PoleObjective(cf)
+    o, of = ResonanceObjective(cr), ResonanceObjective(cf)
     g1, g2 = zeros(length(p)), zeros(length(p))
     @test o(p, g1) ≈ of(p, g2) rtol = 1e-8
     @test g1 ≈ g2 rtol = 1e-6
@@ -204,8 +205,8 @@ end
             @test norm(K - transpose(K)) <= 1e-12 * norm(K)
             @test ldos(c.physics, ε, 2π, c.source) ≈ ldos(P, ε, 2π, full.source) rtol = 1e-8
             g1, g2 = zeros(length(p)), zeros(length(p))
-            objective = PoleObjective(c)
-            @test objective(p, g1) ≈ PoleObjective(full)(p, g2) rtol = 1e-7
+            objective = ResonanceObjective(c)
+            @test objective(p, g1) ≈ ResonanceObjective(full)(p, g2) rtol = 1e-7
             @test g1 ≈ g2 rtol = 1e-6
             @test check_gradient(x -> objective(x, zeros(length(x))), g1, p; rtol = 1e-4)
         end

@@ -1,4 +1,4 @@
-# The optimizers on small problems: lbfgs_box on a quadratic, optimize_gray in 1D and at the
+# The optimizers on small problems: the search on a constrained quadratic, optimize_gray in 1D and at the
 # round-off limit of Q, optimize_binary in 2D.
 ω = 2π
 
@@ -32,22 +32,25 @@ end
     @test optimize_gray(c, p; maxeval = 2).return_code == :MAXEVAL_REACHED
 end
 
-@testset "lbfgs_box" begin
-    # max −½ (p − c)ᵀ H (p − c) on [0,1]ⁿ, stiff along one direction; optimum = clamp(c)
+@testset "maximize_on_target" begin
+    # max −½ (p − c)ᵀ H (p − c) on [0,1]ⁿ with δ(p) = 0, for a curved δ and one stiff direction
     rngq = MersenneTwister(41)
-    n = 20
-    v = normalize(randn(rngq, n))
-    H = I + 1e6 * v * v'                     # one stiff direction
+    n, count = 20, Ref(0)
+    v, d = normalize(randn(rngq, n)), randn(rngq, n)
+    H = I + 1e4 * v * v'
     ctr = 1.4 .* rand(rngq, n) .- 0.2
-    f(p, g) = (r = p .- ctr; g .= -(H * r); -0.5dot(r, H * r))
-    p, fp, n_eval, code = lbfgs_box(f, fill(0.5, n); maxeval = 2000)
-    # KKT on the box: zero gradient on free coordinates, correct signs on active ones
-    g = zeros(n)
-    f(p, g)
-    free = (p .> 1e-9) .& (p .< 1 - 1e-9)
-    @test norm(g[free]) < 1e-4
-    @test all(g[p .<= 1e-9] .<= 1e-6) && all(g[p .>= 1 - 1e-9] .>= -1e-6)
-    @test fp ≈ f(p, zeros(n))
+    function evaluate(p)
+        count[] += 1
+        r, s = p .- ctr, p .- 0.5
+        δ = dot(d, s) + 0.1dot(s, s) - 0.3
+        Uriel.Optimize._Trial(copy(p), -0.5dot(r, H * r), complex(δ, -1e-6), 0.0, -(H * r), d .+ 0.2s)
+    end
+    x, code = maximize_on_target(evaluate, fill(0.5, n); maxeval = 2000, used = () -> count[], leave = (_...) -> false)
+    @test code in (:SUCCESS, :STALLED)
+    @test abs(x.δ) <= 1e-6
+    # KKT: a step along the gradient, projected back onto the box and δ = 0, goes nowhere
+    @test norm(Uriel.Optimize._onto_target(x.p .+ x.gf, x) .- x.p) < 1e-4
+    @test any(q -> q <= 0 || q >= 1, x.p)
 end
 
 @testset "optimize_gray (1D)" begin
@@ -57,7 +60,7 @@ end
     p0 = 0.4 .+ 0.2rand(MersenneTwister(3), length(d))
     r = optimize_gray(c, p0; maxeval = 400)
     @test r isa CavityResult
-    @test r.evaluations <= 400 + 25            # a retraction may finish past the budget
+    @test r.evaluations <= 400
     @test abs(real(r.resonance.ω) - 2π) <= -imag(r.resonance.ω)   # the target lies within the linewidth
     @test r.value > 100 * ldos(c.physics, permittivity(d, p0), 2π, c.source) / c.ldos_scale
     @test length(r.history.value) == length(r.history.ω₀)
@@ -78,7 +81,7 @@ end
     c = CavityProblem(physics, d, dipole_source(physics, center(g), 3), 2π)
     r = optimize_binary(c, range(0.4, 0.6; length = length(d)); maxeval = 30)
     @test isfinite(r.value) && all(isfinite, r.p)
-    @test Uriel.Optimize._tangent!([1.0, 2.0], [0.0, 0.0], [0.5, 1.0]) == [1.0, 2.0]
+    @test Uriel.Optimize._multiplier([1.0, 2.0], [0.0, 0.0], [0.5, 1.0]) == 0
 end
 
 @testset "optimize_binary (2D)" begin

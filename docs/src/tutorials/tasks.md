@@ -164,10 +164,10 @@ finished = optimize_gray(fine_problem, p; maxeval = 100)
 
 | step | resolution | LDOS | Q |
 |---|---|---|---|
-| `optimize_binary`, 600 pole solves | 60 | 76 800 | 27 200 |
-| moved, at its strongest resonance | 120 | 2 700 | 950 |
-| 30 more pole solves | 120 | 72 800 | 28 800 |
-| 100 more pole solves | 120 | 87 000 | 35 600 |
+| `optimize_binary`, 600 pole solves | 60 | 7 110 | 2 450 |
+| moved, at its strongest resonance | 120 | 813 | 300 |
+| 30 more pole solves | 120 | 5 370 | 2 150 |
+| 100 more pole solves | 120 | 5 730 | 2 260 |
 
-Start fine enough. Of 12 similar cavities moved from resolution 60 to 120, all had at least 80 % of their LDOS back after 100 pole
+The start is one of many, and others reach higher values. Start fine enough: with version 0.5.1, of 12 similar cavities moved from resolution 60 to 120, all had at least 80 % of their LDOS back after 100 pole
 solves. Of 24 moved from 30 to 60, only 15 had. In full 3D this has not been measured.

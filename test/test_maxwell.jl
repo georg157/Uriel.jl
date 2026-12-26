@@ -91,7 +91,7 @@ end
     # the pole objective through a design region
     d = DesignRegion(g, box_mask(g, (0.3, 0.3, 0.3)); ε_max = 6 + 1e-3im, filter_radius = 0.15)
     c = CavityProblem(P, d, b, ω)
-    o = PoleObjective(c)
+    o = ResonanceObjective(c)
     p = 0.3 .+ 0.4rand(rng, length(d))
     gp = zeros(length(p))
     o(p, gp)
@@ -196,7 +196,7 @@ end
         @test norm(c.physics.K - transpose(c.physics.K)) <= 1e-12 * norm(c.physics.K)
         @test c.ldos_scale ≈ cf.ldos_scale rtol = 1e-9
         @test ldos(c.physics, ε, ω, c.source) ≈ ldos(cf.physics, ε, ω, cf.source) rtol = 1e-9
-        o, of = PoleObjective(c), PoleObjective(cf)
+        o, of = ResonanceObjective(c), ResonanceObjective(cf)
         g1, g2 = zeros(length(p)), zeros(length(p))
         @test o(p, g1) ≈ of(p, g2) rtol = 1e-8
         @test g1 ≈ g2 rtol = 1e-6

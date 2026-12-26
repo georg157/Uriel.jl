@@ -10,9 +10,8 @@ fixed, `A(λ)x = b` on `keep` reads
     R(λ) x = b,   R(λ) = A_II(λ) − Σ(λ),   Σ(λ) = A_IE A_EE(λ)⁻¹ A_EI.
 
 `Σ` does not depend on the design, and it is nonzero only between the unknowns next to the
-exterior (the `rim`). It is needed only on the segment from ω to ω + iΓ, where the optimizer
-places its window, and is smooth there: it is sampled at a few points and interpolated by a
-polynomial in λ. Points are added until the polynomial predicts the next sample to `tol`.
+exterior (the `rim`). It is needed only from ω − Γ to ω + Γ, where the optimizer evaluates the
+LDOS, and is smooth there: it is sampled at a few points and interpolated by a polynomial in λ. Points are added until the polynomial predicts the next sample to `tol`.
 
 `R` is complex symmetric but no longer linear in λ: `−R′` plays the part of the mass
 (`_mass_times`), and `½Σ″` corrects the third pole solve (`_curvature_times`). All
@@ -104,12 +103,12 @@ function _eliminated(backend, A, n, old = nothing; batch = 64)
 end
 _discard(old) = nothing
 
-# Newton interpolation of f(λ), λ = (ω + iΓt)², on t ∈ [0, 1] at Leja points (each new point
+# Newton interpolation of f(λ), λ = (ω + Γt)², on t ∈ [−1, 1] at Leja points (each new point
 # is the one farthest, in the product sense, from the earlier ones; the first is t = 0).
 # `nothing` if 30 points are not enough.
 function _interpolate(f, ω, Γ, tol)
-    λ(t) = ComplexF64(ω + im * Γ * t)^2
-    grid = range(0, 1, 513)
+    λ(t) = ComplexF64(ω + Γ * t)^2
+    grid = range(-1, 1, 1025)
     ts, nodes = [0.0], [λ(0.0)]
     Σ = reshape(f(nodes[1]), :, 1)
     scale = norm(Σ)

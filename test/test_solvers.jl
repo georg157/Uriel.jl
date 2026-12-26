@@ -6,7 +6,7 @@
     g = Grid((1.6, 1.6); resolution = 10)
     d = DesignRegion(g, box_mask(g, (1.0, 1.0)); ε_max = 6)
     c = CavityProblem(g, d, point_source(g, center(g)), ω)
-    o = PoleObjective(c)
+    o = ResonanceObjective(c)
     p = fill(0.5, length(d))
     o(p, zeros(length(p)))
     F1 = o.factorization

@@ -42,7 +42,7 @@ p0 = 0.3 .+ 0.4rand(MersenneTwister(1), length(coarse.design))
 result = optimize_binary(coarse, p0; maxeval)
 println("resolution $res: ", result)
 
-# The design is binary already, so the last steps keep it binary (β = ∞) and need no ramp
+# The design is binary already, so the last steps keep it binary (β = ∞) from the start
 fine = cavity(fine_grid; projection = SubpixelProjection(Inf))
 p = move(result.p, grid, fine_grid)
 println("moved to $(2res): ", optimize_gray(fine, p; maxeval = 1))

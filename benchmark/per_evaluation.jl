@@ -1,14 +1,14 @@
-# Seconds per evaluation: the published code (objective + constraint) vs. this package (PoleObjective).
+# Seconds per evaluation: the published code (objective + constraint) vs. this package (ResonanceObjective).
 #
 #   julia --project=benchmark benchmark/per_evaluation.jl            # RESOLUTIONS="20,40"
 #
 # The 2D problem is the paper's (4λ × 4λ, 3λ × 3λ design, ε ∈ [1, 6]). For the published code, one
 # evaluation of `mod_LDOS_Optimize2d` = its objective + its constraint at the same point,
-# exactly what NLopt calls per iteration; for the new code, one call of `PoleObjective`
+# exactly what NLopt calls per iteration; for the new code, one call of `ResonanceObjective`
 # (value and gradient, one factorization, no eigensolve).
 
 using Uriel, LinearAlgebra, SparseArrays, KrylovKit, Printf
-using Uriel.Optimize: PoleObjective
+using Uriel.Optimize: ResonanceObjective
 include(joinpath(@__DIR__, "legacy.jl"))
 med(f; n = 5) = (f(); sort([@elapsed(f()) for _ in 1:n])[n ÷ 2 + 1])
 
@@ -39,7 +39,7 @@ for res in parse.(Int, split(get(ENV, "RESOLUTIONS", "20,40"), ","))
     ε = permittivity(d, p)
     D² = c.physics.K
     t_old = med(() -> legacy_eval(D², ε, ω, b, b))
-    o, gp = PoleObjective(c), zeros(length(p))
+    o, gp = ResonanceObjective(c), zeros(length(p))
     t_new = med(() -> o(p .+ 1e-9 .* rand(length(p)), gp))
     @printf("%5d %8d %10d %12.4f %12.4f %8.1fx\n", res, length(g), length(d), t_old, t_new, t_old / t_new)
 end

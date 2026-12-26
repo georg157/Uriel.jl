@@ -17,7 +17,7 @@ using Uriel.Design: NoProjection, density_from_permittivity, design_vjp, surface
 using Uriel.Design.SSP: SubpixelProjection
 using Uriel.Solve:
     SymmetryReduced, averaged_ldos, complex_frequency, ldos_gradient, material, material_vjp, source_pole, vacuum_ldos
-using Uriel.Optimize: PoleObjective, condense, lbfgs_box, retract
+using Uriel.Optimize: ResonanceObjective, condense, maximize_on_target
 using Test, LinearAlgebra, SparseArrays, Random
 
 include("legacy_reference.jl")

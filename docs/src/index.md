@@ -15,9 +15,9 @@ red dot.*
 - **Wave equations**: scalar Helmholtz (1D; ``E_z`` in 2D; scalar waves in 3D), ``H_z`` in 2D, full-vector
   Maxwell on a Yee grid in 3D, pressure acoustics, and plane-stress elasticity in 2D. All have
   [perfectly matched layers](introduction.md#Discretization-and-boundaries).
-- **[Pole-matched objective](algorithms.md#Pole-matched-objective)**: the resonance is estimated from the factorization that
-  the LDOS needs anyway, without an eigensolve or a frequency constraint.
-- **[Ridge-following optimizer](algorithms.md#Ridge-following-optimizer)** for high-``Q`` designs, which are much narrower
+- **[LDOS at the resonance](algorithms.md#Objective-and-constraint)**, with the resonance constrained to the target frequency. The
+  resonance is estimated from the factorization that the LDOS needs anyway, without an eigensolve.
+- **[Steps that stay on target](algorithms.md#Search)** for high-``Q`` designs, which are much narrower
   than the frequency shift caused by a typical design update.
 - **[Binary designs](algorithms.md#Binary-optimizer)**: exactly two materials away from interfaces, with no projection
   schedule to choose.

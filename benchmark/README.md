@@ -7,7 +7,7 @@
 | [`legacy.jl`](legacy.jl) | verbatim copy of `src/` as published, commit `8a0b588` (module `Legacy`, PyPlot removed), so old and new can run side by side |
 | [`pipeline.jl`](pipeline.jl) | end-to-end benchmark of `optimize_gray` / `optimize_binary`: 3 source placements × seeds, equal factorization budget; one summary line per run and the history as CSV in `benchmark/results/` |
 | [`suite.jl`](suite.jl) | every method on every problem, scored as a fraction of the problem's LDOS bound |
-| [`per_evaluation.jl`](per_evaluation.jl) | seconds per evaluation, the published code (objective + constraint) vs. one `PoleObjective` call, on the paper's 2D problem |
+| [`per_evaluation.jl`](per_evaluation.jl) | seconds per evaluation, the published code (objective + constraint) vs. one `ResonanceObjective` call, on the paper's 2D problem |
 | [`meep_ring.py`](meep_ring.py), [`meep_sphere.py`](meep_sphere.py), [`meep_disc.py`](meep_disc.py) | the independent checks below, in Meep |
 
 ```bash
@@ -60,6 +60,8 @@ The LDOS of a dipole at the center of a disc with smooth edges and ε up to 12 (
 
 ## Results: binary designs (`pipeline.jl`)
 
+Measured before the optimizers took the LDOS at the resonance. [`src/optimize/`](../src/optimize/README.md) compares the current method with that one.
+
 2D paper geometry (4λ × 4λ, 3λ × 3λ design, ε = 6 + 10⁻⁴i, filter radius 0.1λ, tanh β = 8),
 resolution 30, 1000 factorizations per run, random starts `0.4 + 0.2·rand(MersenneTwister(100 + seed))`.
 Score: LDOS at Re ω₀ (vacuum-normalized) of the returned design evaluated with the exactly
@@ -82,7 +84,7 @@ outside.
 
 Cycling between gray and binary stages beat a single gray→binary pass on 5 of 6 runs.
 
-The first column is the current code (commit 950c670: retraction to 0.1 half-width, reused
+The first column is commit 950c670 (retraction to 0.1 half-width, reused
 stage-start factorizations, Pardiso for the reported resonance); "earlier" retracted to 10⁻⁶.
 The other columns used the earlier code.
 

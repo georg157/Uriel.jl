@@ -1,7 +1,6 @@
 /-
-Guarantees of the optimizer (src/optimize/: binary.jl, gray.jl, ridge.jl, lbfgs.jl): it
-terminates, it does not revisit a design while it improves, and it can take only finitely many
-steps with a large gain.
+Guarantees of the optimizer (src/optimize/: binary.jl, gray.jl, search.jl): it terminates, no design
+becomes the best twice, and the best design can make only finitely many large gains.
 Natural-language statements and the mapping to the code: proofs/README.md.
 Core Lean 4 only (no Mathlib). Check with `lean proofs/Guarantees.lean`.
 -/
@@ -13,7 +12,7 @@ namespace Guarantees
 /-- One stage of `optimize_binary`: the pole solves used from its start to the start of the next
 stage (at least one: every stage begins by solving at its starting point), and whether another
 stage is wanted after it. Nothing is assumed about how that is decided, so the model covers the
-gray, ramp and binary stages alike. -/
+gray, sharper and binary stages alike. -/
 structure Stage where
   cost : Nat
   continues : Bool
@@ -63,8 +62,8 @@ theorem chain {α : Type} (r : α → α → Prop) (trans : ∀ a b c, r a b →
 
 /-- **No revisits.** If each accepted design scores strictly better than the previous one
 (`r` a strict order: transitive and irreflexive), no design occurs twice. This covers the
-accepted points of one run of `lbfgs_box` (strict increase, `_wolfe`) and the successive best
-binary designs of `optimize_binary` (a design replaces the best only if it scores higher). -/
+successive best designs of `maximize_on_target` and of `optimize_binary` (a design replaces the best only
+if it scores higher). -/
 theorem no_revisit {α β : Type} (r : α → α → Prop)
     (trans : ∀ a b c, r a b → r b c → r a c) (irrefl : ∀ a, ¬ r a a)
     (score : β → α) (d : Nat → β) (N : Nat)
@@ -75,7 +74,7 @@ theorem no_revisit {α β : Type} (r : α → α → Prop)
   simp only [heq] at this
   exact irrefl _ this
 
-/-- The score of `optimize_binary`: (ω within the linewidth of the resonance, log LDOS), ordered
+/-- The score of a design: (ω within the linewidth of the resonance, log LDOS), ordered
 lexicographically: any design on target beats any design off target. -/
 def lexLt {α : Type} (r : α → α → Prop) : Bool × α → Bool × α → Prop
   | (a, x), (b, y) => (a = false ∧ b = true) ∨ (a = b ∧ r x y)
@@ -98,8 +97,8 @@ theorem lexLt_irrefl {α : Type} (r : α → α → Prop) (irrefl : ∀ a, ¬ r 
   · rw [h1] at h2; cases h2
   · exact irrefl _ h
 
-/-- The successive best binary designs of `optimize_binary` are pairwise distinct. -/
-theorem binary_designs_distinct {α β : Type} (r : α → α → Prop)
+/-- The successive best designs are pairwise distinct. -/
+theorem best_designs_distinct {α β : Type} (r : α → α → Prop)
     (trans : ∀ a b c, r a b → r b c → r a c) (irrefl : ∀ a, ¬ r a a)
     (score : β → Bool × α) (d : Nat → β) (N : Nat)
     (h : ∀ k, k < N → lexLt r (score (d k)) (score (d (k + 1)))) :

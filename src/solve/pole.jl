@@ -67,8 +67,7 @@ end
 #
 # Galerkin projection gives v with residual r = b − Av ⟂ span (without conjugation), so, as A = Aᵀ,
 #     bᵀA⁻¹b − bᵀv = rᵀA⁻¹r :   the LDOS error is second order in the field error e = A⁻¹r.
-# d = F⁻¹r measures e. (On the resonance, which dominates, it overestimates it: ω + iW is farther
-# from the pole than ω is.) With ‖d‖ ≤ √eps ‖v‖ the gradient is exact to √eps and the LDOS to
+# d = F⁻¹r measures e. With ‖d‖ ≤ √eps ‖v‖ the gradient is exact to √eps and the LDOS to
 # round-off. Otherwise d joins the span. The errors fall geometrically; when at the measured rate
 # `most` directions would not do, the work is better spent on factorizing A.
 function _solve_in_span(A, b, V, F; tol = sqrt(eps()), most = 8)

@@ -17,7 +17,7 @@ design = DesignRegion(grid, box_mask(grid, 5.0); ε_min = 1, ε_max = 12)
 source = point_source(grid, center(grid))
 problem = CavityProblem(grid, design, source, ω)
 
-# climb until the resonance reaches ω, then follow the ridge Re ω̂₀ = ω
+# maximize the LDOS at the resonance, with the resonance held at ω
 result = optimize_gray(problem, 0.4 .+ 0.2rand(MersenneTwister(1), length(design)); maxeval)
 println("optimized  : ", result)
 

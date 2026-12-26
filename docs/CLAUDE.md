@@ -31,7 +31,7 @@ Each page still defines a symbol where it first uses it.
 | symbol | meaning |
 |:---|:---|
 | `ω`, `ω₀` | target frequency; complex frequency of a resonance |
-| `ω̂₀` | estimate of `ω₀` from the pole-matched objective |
+| `ω̂₀` | estimate of `ω₀` from the source's response |
 | `Γ`, `Q` | half-width `−Im ω₀` of a resonance; quality factor `Re ω₀ / 2Γ` |
 | `W` | half-width of the frequency window over which the LDOS is averaged |
 | `K`, `M`, `A(ω)` | stiffness and mass matrices; `K − ω²M` |

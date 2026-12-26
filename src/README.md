@@ -47,7 +47,7 @@ Scripts need only the 25 exported names. Everything else is reachable through it
 ```julia
 using Uriel
 using Uriel.Solve: source_pole
-using Uriel.Optimize: PoleObjective, retract
+using Uriel.Optimize: ResonanceObjective
 ```
 
 Names starting with an underscore are private to the package and may change at any time.

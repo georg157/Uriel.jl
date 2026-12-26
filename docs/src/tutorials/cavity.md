@@ -36,8 +36,8 @@ start = 0.4 .+ 0.2 .* rand(MersenneTwister(1), length(design))
 result = optimize_binary(problem, start; maxeval = 300)
 ```
 
-`maxeval` is the budget in pole solves, each one matrix factorization ([details](../algorithms.md#Ridge-following-optimizer)). [`optimize_binary`](../algorithms.md#Binary-optimizer) divides it among the gray,
-ramp and binary stages. The return code `MAXEVAL_REACHED` is normal.
+`maxeval` is the budget in pole solves, each one matrix factorization ([details](../algorithms.md#Gray-optimizer)). [`optimize_binary`](../algorithms.md#Binary-optimizer) divides it between a gray
+and a binary stage. The return code `MAXEVAL_REACHED` is normal.
 
 ## Results
 

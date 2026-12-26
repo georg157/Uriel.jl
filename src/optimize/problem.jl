@@ -37,12 +37,12 @@ that every step of the optimizers factorizes only the unknowns the design touche
 gradient agree with the full problem to about 1e-7 or better. The set-up costs about ten
 factorizations of the full problem and as many solves per unknown on the rim of the design.
 
-The optimizers and [`PoleObjective`](@ref) do this themselves. Call it to share one set-up
+The optimizers and [`ResonanceObjective`](@ref) do this themselves. Call it to share one set-up
 between several runs of the same problem; a condensed problem is returned as is.
 """
 function condense(c::CavityProblem; tol::Real = 1e-10)
     c.condensed === nothing || return c
-    q = Condensed(c.physics, c.design, c.ω, _transit_width(c.design), c.source; tol)
+    q = Condensed(c.physics, c.design, c.ω, _reach(c.design), c.source; tol)
     CavityProblem(c.physics, c.design, c.source, c.ω, c.ldos_scale, c.near_field, q)
 end
 
@@ -148,3 +148,8 @@ function _transit_width(d::DesignRegion)
         throw(ArgumentError("the optimizers do not support materials with a negative permittivity (metals)"))
     1 / (sqrt(real(d.ε_max)) * _extent(d.grid, d.indices))
 end
+
+# How far from the target the optimizer evaluates the LDOS: an eighth of Γ_t. On target it does not matter: a resonance is far
+# narrower. In 3D the empty space around the design has broad modes of its own, and over a wider range `Condensed` cannot
+# eliminate it (tried: Γ_t, Γ_t/2, Γ_t/4).
+_reach(d::DesignRegion) = _transit_width(d) / 8

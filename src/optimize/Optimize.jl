@@ -1,6 +1,7 @@
 """
 Finding the best design: the problem, the one number to maximize with its gradient
-(`objective.jl`), and the search that maximizes it (`gray.jl`, `binary.jl`).
+(`objective.jl`), the search that maximizes it (`search.jl`), and its use for gray (`gray.jl`) and binary
+(`binary.jl`) designs.
 """
 module Optimize
 
@@ -31,18 +32,14 @@ using ..Solve:
     quality_factor,
     resonance,
     source_pole,
-    _estimate_pole,
     _factor,
-    _nearby,
     _reduce_symmetric,
     _solve_in_span,
-    Nearby,
     _vacuum
 
 include("problem.jl")
 include("objective.jl")
-include("ridge.jl")
-include("lbfgs.jl")
+include("search.jl")
 include("result.jl")
 include("gray.jl")
 include("binary.jl")

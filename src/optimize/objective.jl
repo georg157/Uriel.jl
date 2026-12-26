@@ -1,9 +1,9 @@
-# The pole-matched objective: log LDOS with its gradient, one factorization per design.
+# The objective: log LDOS at the resonance, and how far the resonance lies from the target, with both gradients.
 
 """
     PrecisionLimitError(value, Q)
 
-Thrown by [`PoleObjective`](@ref) when the LDOS is not finite and positive. For a lossless
+Thrown by [`ResonanceObjective`](@ref) when the LDOS is not finite and positive. For a lossless
 cavity this happens once Q is so large (≳ 1e13–1e14 at moderate resolution) that the pole's
 imaginary part drops below round-off, so Q and the LDOS are noise. To go further,
 regularize physically: give the material some loss (complex `ε_max`), which caps
@@ -23,139 +23,64 @@ Base.showerror(io::IO, e::PrecisionLimitError) = print(
 const _Pole = Tuple{ComplexF64, Vector{ComplexF64}, Matrix{ComplexF64}, Matrix{ComplexF64}}
 
 """
-    PoleObjective(problem; pinned=false, factorization=nothing)
+    ResonanceObjective(problem; factorization=nothing)
 
-Callable objective `o(p, g) -> f` for [`lbfgs_box`](@ref): `f = log L`, with the gradient
-written into `g`. One factorization of the condensed system (`condense`) per call, at ω:
-its three fields give the pole, and in their span also lies the field at the window frequency,
-unless the window is wide (then a second factorization finds it). No eigensolve.
+Callable objective `o(p, g) -> f`: `f = log L`, the LDOS at the frequency `Re ω̂₀` of the resonance the source
+excites ([`source_pole`](@ref)), with its gradient written into `g`. The resonance moves with the design, and the
+gradient includes that. `maximize_on_target` keeps `Re ω̂₀` on the target frequency.
 
-The LDOS at `ω + iW`, `W = min(|ω̂₀ − ω|, Γ_t)`, with ω̂₀ the [`source_pole`](@ref): the LDOS
-averaged over a Lorentzian as wide as the pole's distance from the target, without the source's own `near_field`, but never wider than
-`Γ_t = 1/(n D)`, the half-width of a mode that lives one light transit of the design region
-(`n = √Re ε_max`, `D` its largest extent). Broader "poles" are not cavity modes: with no
-dominant mode (a random start) the one-pole estimate is arbitrary, even unphysical, and the
-window then stays at `Γ_t`. On target
-(`δ = Re ω̂₀ − ω = 0`) it is the LDOS averaged over the mode's own half-width, and detuning
-lowers it smoothly. `W` depends on `δ² + Γ²` only, so the objective is smooth even where the
-estimate crosses the real axis. With `pinned=true` the gradient is projected tangent to the
-ridge δ = 0 (see [`retract`](@ref)).
+At a random start no mode dominates and the estimate `ω̂₀` can lie anywhere, so the LDOS is evaluated at most `reach` from
+the target (`_reach`), where the condensed system is exact.
 
-After each call `o.pole` holds ω̂₀, and `o.history` the per-call `L` and ω̂₀. `factorization` is one of another objective
-of the same problem that is no longer needed: its symbolic analysis is reused, at any projection.
+One factorization of the condensed system (`condense`) per call, at the target: the field at `Re ω̂₀` lies nearly in the
+span of the three fields that give the pole, unless `Re ω̂₀` is far off (then a second factorization finds it).
+
+After each call `o.pole` holds ω̂₀, `o.detuning_gradient` the gradient of `Re ω̂₀`, and `o.history` the per-call `L` and ω̂₀.
+`factorization` is one of another objective of the same problem that is no longer needed: its symbolic analysis is
+reused, at any projection.
 """
-mutable struct PoleObjective
+mutable struct ResonanceObjective
     problem::CavityProblem{<:Any, <:Any, <:Condensed}      # abstract: the optimizer compiles once for all problems
     factorization::Any
     pole::ComplexF64
-    pinned::Bool          # on the ridge δ = 0: gradient projected along it (see `retract`)
+    detuning_gradient::Vector{Float64}
     factorizations::Int
     history::NamedTuple{(:value, :ω₀), Tuple{Vector{Float64}, Vector{ComplexF64}}}
-    last::Union{Nothing, Tuple{Vector{Float64}, _Pole}}      # (p, pole) of the last pole solve; reused at the same p only
-    window::Any           # the last factorization at a window frequency, on the ridge
-    near::Union{Nothing, Nearby}      # what `_estimate_pole` needs of the last factorized design
-    Γt::Float64           # widest window: the transit half-width of the design region (`_transit_width`)
+    Γt::Float64           # widest resonance: the transit half-width of the design region (`_transit_width`)
+    reach::Float64
 end
-PoleObjective(c::CavityProblem; pinned = false, factorization = nothing) = PoleObjective(
+ResonanceObjective(c::CavityProblem; factorization = nothing) = ResonanceObjective(
     condense(c),
     factorization,
     complex(NaN, NaN),
-    pinned,
+    Float64[],
     0,
     (value = Float64[], ω₀ = ComplexF64[]),
-    nothing,
-    nothing,
-    nothing,
     _transit_width(c.design),
+    _reach(c.design),
 )
 
-# The source pole at p, reusing the last one if it was solved at the same p
-function _pole!(o::PoleObjective, p, ε)
+function (o::ResonanceObjective)(p::AbstractVector, g::AbstractVector)
     c = o.problem
-    last = o.last
-    last !== nothing && last[1] == p && return last[2]
-    o.last = o.near = nothing
-    q = c.condensed
-    o.factorization = _factor(q, system_matrix(q, ε, c.ω), o.factorization)
-    o.factorizations += 1
-    pole = source_pole(q, ε, c.ω, c.source[q.keep]; F = o.factorization, near_field = c.near_field)
-    o.last = (collect(Float64, p), pole)
-    o.pinned && (o.near = _nearby(q, ε, o.factorization, pole))
-    pole
-end
-
-function (o::PoleObjective)(p::AbstractVector, g::AbstractVector)
-    c = o.problem
-    prob, design, ω = c.condensed, c.design, c.ω
+    prob, design, ω, b = c.condensed, c.design, c.ω, c.source[c.condensed.keep]
     ε = material(c.physics, design, p)
-    ω̂, gω̂, V = _pole!(o, p, ε)::_Pole
-    e = ω̂ - ω
-    W = min(abs(e), o.Γt)    # never wider than the broadest mode the region can hold
-    ωc = ω + im * W
-    A, b = system_matrix(prob, ε, ωc), c.source[prob.keep]
-    F = o.factorization
+    F = o.factorization = _factor(prob, system_matrix(prob, ε, ω), o.factorization)
+    o.factorizations += 1
+    ω̂, gω̂, V = source_pole(prob, ε, ω, b; F, near_field = c.near_field)::_Pole
+    o.pole, o.detuning_gradient = ω̂, material_vjp(c.physics, design, p, gω̂)::Vector{Float64}
+    δ = real(ω̂) - ω
+    ωr = ω + clamp(δ, -o.reach, o.reach)
+    A = system_matrix(prob, ε, ωr)
     v = isreal(b) ? _solve_in_span(A, b, V, F)::Union{Nothing, Vector{ComplexF64}} : nothing
     if v === nothing
-        if o.near === nothing
-            F = o.factorization = _factor(prob, A, F)
-        else                        # the next retraction needs the one at ω
-            F = o.window = _factor(prob, A, o.window)
-        end
+        F = o.factorization = _factor(prob, A, F)
         v = (F \ b)::Vector{ComplexF64}
     end
-    L, gε, _, dW = ldos_gradient(
-        prob,
-        ε,
-        ωc,
-        b;
-        F,
-        v,
-        near_field = c.near_field,
-    )::Tuple{Float64, Vector{ComplexF64}, Float64, Float64}
-    abs(e) < o.Γt && (gε = gε .+ dW .* ((conj(e) / W) .* gω̂))   # δW = Re(conj(e)/W ⋅ δω̂₀)
-    L /= c.ldos_scale
-    (isfinite(L) && L > 0) || throw(PrecisionLimitError(L, NaN))
-    g .= material_vjp(c.physics, design, p, gε ./ (c.ldos_scale * L))::Vector{Float64}
-    o.pinned && _tangent!(g, material_vjp(c.physics, design, p, gω̂)::Vector{Float64}, p)      # tangent to δ = 0
-    o.pole = ω̂
-    push!(o.history.value, L)
+    L, gε, dω, _ = ldos_gradient(prob, ε, ωr, b; F, v)::Tuple{Float64, Vector{ComplexF64}, Float64, Float64}
+    abs(δ) < o.reach && (gε = gε .+ dω .* gω̂)      # δL = ∂L/∂ω Re(δω̂₀)
+    push!(o.history.value, L / c.ldos_scale)
     push!(o.history.ω₀, ω̂)
-    log(L)
-end
-
-# Whether the source's pole ω̂₀ is a resonance of the structure: 0 < −Im ω̂₀ < Γ_t.
-_resonant(o::PoleObjective) = isfinite(o.pole) && 0 < -imag(o.pole) < o.Γt
-
-# Tangent gradient on the ridge with bounds: g − μd, where the scalar μ makes the box-clipped
-# direction tangent, Σ dᵢ clip(gᵢ − μdᵢ) = 0 (clip: ≥ 0 at a lower bound, ≤ 0 at an upper
-# one). That sum is monotone in μ, so bisection finds it; μ is then exact on the unclipped
-# set. The optimizer holds exactly the pixels whose entry points outward of their bound, so a
-# step along the rest leaves δ unchanged to first order. Without pixels at bounds this is the
-# orthogonal projection g − (g⋅d / d⋅d) d.
-function _tangent!(g, d, p)
-    # no pixel moves the pole (β = ∞ with no interface in any pixel), or by so little that d² underflows: nothing to project out
-    all(x -> abs(x) <= sqrt(floatmin()), d) && return g
-    lo, up = p .<= 0, p .>= 1
-    clip(μ) = (x = g .- μ .* d; @. ifelse(lo, max(x, 0), ifelse(up, min(x, 0), x)))
-    φ(μ) = dot(d, clip(μ))
-    μ = dot(g, d) / dot(d, d)
-    a, b, h = μ, μ, abs(μ) + 1
-    while φ(a) < 0
-        a -= h
-        h *= 2
-    end
-    while φ(b) > 0
-        b += h
-        h *= 2
-    end
-    for _ in 1:200
-        m = (a + b) / 2
-        (m == a || m == b) && break
-        φ(m) > 0 ? (a = m) : (b = m)
-    end
-    μ = (a + b) / 2
-    free = .!(lo .| up) .| (lo .& (g .- μ .* d .> 0)) .| (up .& (g .- μ .* d .< 0))
-    dd = sum(abs2, d[free])
-    dd > 0 && (μ = dot(g[free], d[free]) / dd)
-    g .-= μ .* d
+    (isfinite(L) && L / c.ldos_scale > 0) || throw(PrecisionLimitError(L / c.ldos_scale, NaN))
+    g .= material_vjp(c.physics, design, p, gε ./ L)::Vector{Float64}
+    log(L / c.ldos_scale)
 end

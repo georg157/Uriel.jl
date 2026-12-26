@@ -33,7 +33,7 @@ replaces it with the pole-matched objective (`optimize_gray`, `optimize_binary`)
 3. **K and M are complex symmetric** (transpose, not adjoint). The single-adjoint-solve
    formulas rely on it. Test it for every new physics.
 4. **Objectives must be pure functions of `p`** while an optimizer stage runs. Cached state
-   (factorizations, the retraction's last solve) may only save work, never change a value.
+   (factorizations) may only save work, never change a value.
    Violating this stalled CCSA/MMA and breaks line searches (measured; see commit `946f48a`).
 5. `benchmark/legacy.jl` and `test/legacy_reference.jl` are verbatim copies of the published code (`8a0b588`). Never
    edit or format them.
@@ -56,7 +56,7 @@ replaces it with the pole-matched objective (`optimize_gray`, `optimize_binary`)
 ## Experimentation philosophy
 Build up by dimension: 1D → 2D → 3D. Settle each one before moving up, then carry every
 speed-up, simplification or fix found at a higher dimension back down to the lower ones and
-re-measure there (e.g. the active-set retraction, found in 2D, gave 5× in 1D). Compare at
+re-measure there (e.g. active-set frequency corrections, found in 2D, gave 5× in 1D). Compare at
 equal factorizations and equal wall time, over several seeds. Keep what wins, drop what doesn't.
 
 ## Style

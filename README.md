@@ -17,9 +17,9 @@ for scalar, acoustic and elastic waves in the frequency domain.
 
 - **Wave equations**: light in 1D, in 2D (either polarization) and in 3D (full-vector Maxwell on a Yee grid),
   pressure acoustics, and plane-stress elasticity in 2D, all with perfectly matched layers.
-- **Objective and optimizer**: the resonance is estimated from the factorization that the LDOS needs anyway,
-  without an eigensolve or a frequency constraint. The optimizer then follows the ridge on which the
-  resonance stays at the target frequency ([`src/optimize/`](src/optimize/README.md)).
+- **Objective and optimizer**: the LDOS at the resonance, with the resonance constrained to the target
+  frequency, as in the paper. The resonance comes from the factorization that the LDOS needs anyway, without an
+  eigensolve, and every step improves the LDOS and corrects the frequency at once ([`src/optimize/`](src/optimize/README.md)).
 - **Binary designs**: exactly two materials away from interfaces, through subpixel-smoothed projection. There is no
   projection schedule to choose ([`src/design/`](src/design/README.md)).
 - **Constraints**: filter radius, mirror and rotation symmetry, fixed solid and void regions.
@@ -88,10 +88,10 @@ The manual is in [`docs/`](docs/README.md); `make docs` builds it.
 
 ## Performance
 
-2D, the geometry of the Optics Express paper, resolution 30, 1000 factorizations, two starts per case. Compared with the
-previous pipeline of this package, `optimize_binary` reaches a similar LDOS with the source at the center, 1.6–2.0× the
-LDOS off-center and 2.7–11× with the source outside the design region, in 22–37 % of the time. Tables and the
-commands to reproduce them are in [`benchmark/`](benchmark/README.md).
+The current method against version 0.5.1, LDOS ratio at equal pole solves (geometric mean over 12 to 16 random starts):
+about equal in 1D and for E_z, 1.5× for H_z, 2.4× in 3D on a cylindrical grid (ε = 9) and 1.7× with the source outside the design region, but
+0.6× on a full 3D grid (ε = 12). The time per solve is 14 to 44 % lower in 2D and 16 to 30 % lower in full 3D. Intervals and setups are in
+[`src/optimize/`](src/optimize/README.md#method-and-measurements), older measurements in [`benchmark/`](benchmark/README.md).
 
 ## Repository layout
 
