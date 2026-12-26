@@ -95,6 +95,9 @@ end
     @test vec(r.ε) ≈ permittivity(Uriel.Optimize._binary(c2).design, r.p)
     @test !(vec(r.ε) ≈ permittivity(d2, r.p))
     @test abs(real(r.resonance.ω) - ω) <= -imag(r.resonance.ω)
+    # continued with β = ∞ from the start, a binary design is not made gray again
+    binary = CavityProblem(g2, Uriel.Design.with_projection(d2, TanhProjection(Inf)), c2.source, ω)
+    @test optimize_binary(binary, r.p; maxeval = 20).value >= 0.99 * r.value
     # where one run ends is chaotic (over 40 seeds the gain on the binary start spans 0.6× to
     # above 1000×, median 160–175×), so the median over several seeds is tested
     gains = map(1:9) do seed

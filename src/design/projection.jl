@@ -19,7 +19,7 @@ _project(::NoProjection, x̃, h2, R) = x̃, 1.0, 0.0
 Smoothed step that pushes the filtered density `ρ̃` toward 0 or 1:
 `[tanh(βη) + tanh(β(ρ̃ − η))] / [tanh(βη) + tanh(β(1 − η))]`.
 
-- `β`: steepness; 8 suits most designs. [`optimize_binary`](@ref) raises it by itself.
+- `β`: steepness; 8 suits most designs. For [`optimize_gray`](@ref): [`optimize_binary`](@ref) raises it from 1 by itself.
 - `η`: threshold.
 """
 struct TanhProjection <: AbstractProjection

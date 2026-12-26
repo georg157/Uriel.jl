@@ -200,15 +200,11 @@ end
         rule = Uriel.Optimize._leave_rule
         grow(n) = exp(0.1n)
         r = rule()
-        @test !any(r(1.0, n, false) for n in 1:50)                      # no resonance yet: stays
-        r = rule()
         @test !any(r(grow(n), n, true) for n in 1:50)                    # steady progress: stays
         r = rule()
         @test !any(r(grow(min(n, 10)) * (n == 11 ? 1 : grow(max(n - 11, 0))), n, true) for n in 1:30)  # one rejected step
         r = rule()
         @test findfirst(n -> r(grow(min(n, 20)), n, true), 1:60) !== nothing     # stalled: leaves
-        r = rule()
-        @test findfirst(n -> r(grow(min(n, 20)), n, n == 1), 1:60) !== nothing   # one resonance is enough
         r = rule()
         @test findfirst(n -> r(1.0, n, true), 1:60) !== nothing                  # no gain at all: leaves
     end

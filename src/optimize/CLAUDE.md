@@ -18,7 +18,7 @@ tried next. Most obvious variants have already been measured; see "What did not 
 - `ResonanceObjective` is a pure function of `p` (invariant 4): its only state is the reused
   factorization and the history, none of which changes the result.
 - A non-finite or non-positive LDOS raises `PrecisionLimitError`. Don't clamp or hide it.
-- No schedules: stages end on conditions (the binary version survives, the leave rule
+- No schedules: stages end on conditions (the leave rule
   `_leave_rule`, convergence, the budget), never on counts. Don't add
   knobs for stage counts or β steps. `optimize_binary` needs a filtered design:
   unfiltered pixels have no gradient under the β = ∞ map (it throws).

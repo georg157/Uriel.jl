@@ -106,7 +106,8 @@ function maximize_on_target(evaluate, p0::Vector{Float64}; maxeval::Int, used, s
         design = evaluate(clamp.(z, 0.0, 1.0))::_Trial
         stay ? _reach_target(evaluate, design, more) : design
     end
-    x = trial(p0)
+    # first onto the target: a high LDOS at another frequency is worthless, and moving a sharp resonance far destroys it
+    x = _reach_target(evaluate, evaluate(clamp.(p0, 0.0, 1.0))::_Trial, more)
     isfinite(x.f) || throw(PrecisionLimitError(x.f, NaN))
     best, highest = x, x.f
     S, Y = Vector{Float64}[], Vector{Float64}[]

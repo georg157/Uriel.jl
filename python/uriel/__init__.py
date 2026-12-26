@@ -401,6 +401,7 @@ class CavityResult:
 def optimize_binary(problem, p0, *, maxeval=3000, verbose=False):
     """Maximizes the LDOS over binary designs, from the design variables p0. Needs filter_radius > 0.
 
+    To continue from an earlier result, give the design projection=TanhProjection(float("inf")): it stays binary.
     maxeval: budget in pole solves, each one matrix factorization.
     """
     r = _U.optimize_binary(problem._jl, _vector(p0, float), maxeval=int(maxeval), verbose=verbose)

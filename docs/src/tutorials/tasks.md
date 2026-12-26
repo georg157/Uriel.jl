@@ -139,12 +139,15 @@ Compare it with `result.value`. The bound is not necessarily attainable, so a de
 
 ## Restarting
 
-Pass the design variables of an earlier result as the start:
+Pass the design variables of an earlier result as the start, to the same problem with the projection `TanhProjection(Inf)`. It keeps the
+design binary. With any other projection `optimize_binary` begins with gray designs, and a short run can lose the earlier result.
 
 ```@example howto
 half = fill(0.5, length(design))
 first_run = optimize_binary(problem, half; maxeval = 40)
-second_run = optimize_binary(problem, first_run.p; maxeval = 40)
+binary_design = DesignRegion(grid, region; ε_max = 6, filter_radius = 0.1, projection = TanhProjection(Inf))
+binary_problem = CavityProblem(wave, binary_design, point_source(grid, center(grid)), ω)
+second_run = optimize_binary(binary_problem, first_run.p; maxeval = 40)
 second_run.value >= 0.99 * first_run.value
 ```
 
@@ -164,10 +167,10 @@ finished = optimize_gray(fine_problem, p; maxeval = 100)
 
 | step | resolution | LDOS | Q |
 |---|---|---|---|
-| `optimize_binary`, 600 pole solves | 60 | 7 110 | 2 450 |
-| moved, at its strongest resonance | 120 | 813 | 300 |
-| 30 more pole solves | 120 | 5 370 | 2 150 |
-| 100 more pole solves | 120 | 5 730 | 2 260 |
+| `optimize_binary`, 600 pole solves | 60 | 1 150 | 279 |
+| moved, at its strongest resonance, 2 % off target | 120 | 933 | 264 |
+| 30 more pole solves | 120 | 980 | 260 |
+| 100 more pole solves | 120 | 1 030 | 272 |
 
-The start is one of many, and others reach higher values. Start fine enough: with version 0.5.1, of 12 similar cavities moved from resolution 60 to 120, all had at least 80 % of their LDOS back after 100 pole
+This start ends at a low Q, so the move costs little LDOS and mostly shifts the resonance. Other starts reach higher values. Start fine enough: with version 0.5.1, of 12 similar cavities moved from resolution 60 to 120, all had at least 80 % of their LDOS back after 100 pole
 solves. Of 24 moved from 30 to 60, only 15 had. In full 3D this has not been measured.

@@ -24,8 +24,8 @@ Summary:
 ## Setting
 
 The design is `p ∈ [0,1]ⁿ`. A *stage* is one run of `maximize_on_target`: it maximizes `f(p) = log L(p)`, the log-LDOS at the resonance
-(`ResonanceObjective`), subject to `δ(p) = Re ω̂₀ − ω = 0`. `optimize_binary` repeats passes of a gray stage (tanh projection), sharper
-stages where the binary version does not survive, and a binary stage (exact step projection). Both functions keep the best design under
+(`ResonanceObjective`), subject to `δ(p) = Re ω̂₀ − ω = 0`. `optimize_binary` repeats passes of stages at a rising
+projection sharpness and a binary stage (exact step projection). Both functions keep the best design under
 the score `(on target, f)`. Here "on target" means `|δ| ≤ Γ`, with `Γ = −Im ω̂₀`. The score is ordered
 lexicographically: any design on target beats any design off target. The budget `B` (`maxeval`) counts pole
 solves, each one factorization.
@@ -37,7 +37,7 @@ solves, each one factorization.
 **Proof.** Each stage costs at least one pole solve: it begins at its starting point with a
 fresh objective. A stage starts only while fewer than `B` pole solves have been used. So the
 quantity `B − used` is a natural number that strictly decreases with every stage, and there can
-be at most `B` stages. The same holds for the binary versions tried between stages. Inside a stage every loop is bounded:
+be at most `B` stages. Inside a stage every loop is bounded:
 - Newton's method on `δ` and the backtracking solve a new design in every round, and stop at the budget;
 - each step of the search either solves at least one design or fails, and two failures in a row end the run.
 

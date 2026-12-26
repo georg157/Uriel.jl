@@ -6,12 +6,12 @@ the run time.
 
 | task | function | method |
 |:---|:---|:---|
-| optimize a binary design | [`optimize_binary`](@ref) | [gray, then binary](#Binary-optimizer) |
+| optimize a binary design | [`optimize_binary`](@ref) | [gray to binary](#Binary-optimizer) |
 | optimize a gray design | [`optimize_gray`](@ref) | [LDOS at the resonance, resonance on target](#Gray-optimizer) |
 | find a resonance and its ``Q`` | [`resonance`](@ref) | [shift-invert Arnoldi](#Resonances) |
 | bound the LDOS of any design | [`ldos_bound`](@ref) | [Lagrange duality](#Duality-bound) |
 
-For most designs, use `optimize_binary` with a [`TanhProjection`](@ref) of ``β = 8``, a physical `filter_radius`, and a small
+For most designs, use `optimize_binary` with a physical `filter_radius` and a small
 material loss. Use `optimize_gray` for studies of the unconstrained problem, or in 1D without a filter.
 
 ## Optimizers
@@ -36,20 +36,20 @@ Every [step](#Search) improves the LDOS and corrects the frequency at once.
 
 ### Binary optimizer
 
-[`optimize_binary`](@ref) runs the same search twice:
+[`optimize_binary`](@ref) runs the same search at a rising ``β``, from ``β = 1``, nearly the identity, to ``β = ∞``, with
+[subpixel smoothing](#Subpixel-smoothed-projection) throughout. At low ``β`` it can change the topology, at high ``β`` it refines the shape:
 
-1. **Gray**, at the problem's own ``β``, for half the budget.
-2. **Binary**: ``β = ∞`` with [subpixel smoothing](#Subpixel-smoothed-projection), for the rest. Every accepted design has the target within the
+1. **Optimize** at this ``β`` until progress slows: ``\log \mathrm{LDOS}`` gained three times more slowly per evaluation in the second half of
+   the stage than in the first.
+2. **Sharpen**: double ``β`` and go back to 1. Every stage begins by moving the resonance back onto the target with Newton's method.
+3. **Binary**: above ``β = 1000`` the next is ``β = ∞``, for the rest of the budget. Every accepted design has the target within the
    resonance's half-width.
 
-In between, the binary version of the gray design is moved onto the target by Newton's method. If it keeps less than half the LDOS (a detuning of
-``Γ`` costs the same factor), ``β`` doubles, a short stage adapts the design to it, and the binary version is tried again. That stage ends when
-``\log \mathrm{LDOS}`` gained three times more slowly per evaluation in its second half than in its first. If the binary stage ends before the
-budget, the same starts again from the best binary design.
+If the binary stage ends before the budget, the same starts again from the best binary design. The last 10 solves always go to the binary stage.
 
 - **Assumes** a filtered design. Without a filter the ``β = ∞`` map has no gradient, and the function throws an error.
 - **Cost**: `maxeval` counts pole solves over all stages, as in `optimize_gray`.
-- **Fails** when the budget ends before a resonance has formed. The result then has a low ``Q`` and may be off target; check
+- **Fails** when the budget ends while ``β`` is still low: the design is then made binary at once, which can destroy the resonance. The result then has a low ``Q`` and may be off target; check
   `result.constraint`, the relative detuning, and increase `maxeval` or change the start.
 - **Depends on the start.** Try several.
 
@@ -118,6 +118,7 @@ by contour integration, because ``A^{-1}`` is analytic in the upper half-plane f
 ### Search
 
 [`maximize_on_target`](https://github.com/georg157/Uriel.jl/blob/main/src/optimize/search.jl) is sequential quadratic programming [2, chapter 18] with limited-memory BFGS curvature [5].
+It first moves the resonance of the starting design onto the target by Newton's method on ``δ``, then repeats:
 
 1. **Direction**: the L-BFGS step for the slope along the constraint, ``\nabla f - μ \nabla δ``, with ``μ`` the multiplier of ``δ = 0``.
 2. **Correction**: the end of the step is moved to the nearest point of the box where the linear model of ``δ`` is zero, a problem with one unknown.

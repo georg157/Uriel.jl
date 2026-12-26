@@ -77,31 +77,33 @@ optimizer stalls on fine grids. A cylindrical cavity (ε = 12, 600 solves, LDOS 
 On a full 3D grid (1 λ cube, ε = 6, 200 solves, starts 1–4, LDOS on the same grid) it went from 3–10 to 200–360 at resolution 16. At 12, where the near
 field is weaker, there was no clear gain: better on 4 of 6 starts, much worse on 2. These numbers are from version 0.5.1.
 
-**Search** ([`maximize_on_target`](search.jl)). Sequential quadratic programming (Nocedal & Wright, *Numerical Optimization*, ch. 18):
+**Search** ([`maximize_on_target`](search.jl)). Newton's method first moves the resonance of the starting design onto the target. Then sequential
+quadratic programming (Nocedal & Wright, *Numerical Optimization*, ch. 18):
 
 1. the L-BFGS step for the slope along the constraint, ∇f − μ∇δ, with δ = Re ω̂₀ − ω and μ the multiplier;
 2. the end of the step moved to the nearest point of the box where the linear model of δ is zero;
 3. halved until Powell's penalty −f + ν|δ|, ν ≥ 2|μ|, falls enough. If the full step fails, its frequency is corrected once more first.
 
-**Binary designs** ([`optimize_binary`](binary.jl)). Gray for half the budget, then exactly binary (β = ∞, subpixel-smoothed) for the rest.
-In between, the binary version of the gray design is moved onto the target. If it keeps less than half the LDOS, what a detuning
-of one half-width costs, β doubles, a short stage adapts the design, and the binary version is tried again.
+**Binary designs** ([`optimize_binary`](binary.jl)). The search runs at a rising projection sharpness β, from 1 (nearly the identity) to ∞ (binary,
+subpixel-smoothed). Each stage begins by moving the resonance back onto the target and ends when progress slows. Then β doubles. Above β = 1000 the next
+step is β = ∞, and the binary design gets the rest of the budget, at least 10 solves.
 
 **Compared with version 0.5.1**, which maximized an averaged LDOS, returned to the target after every step and cycled between gray and binary. LDOS
 ratio (new / old, geometric mean, 95 % interval), equal random starts and equal pole solves:
 
-| problem | 300 solves | 1000 solves |
-|:---|---:|---:|
-| 1D, 3 λ, ε = 6 | 0.55 (0.30–0.91) | 0.62 (0.34–1.02) |
-| 2D E_z, 1.6 λ, ε = 9 | 0.41 (0.04–1.63) | 1.23 (0.87–1.75) |
-| 2D H_z, 1.6 λ, ε = 9 | 1.73 (1.24–2.43) | 1.45 (0.99–2.14) |
-| 2D E_z, source off center | 0.91 (0.63–1.27) | 0.92 (0.69–1.19) |
-| 3D Maxwell, cylindrical grid, ε = 9 | 1.86 (1.33–2.64) | 2.31 (1.54–3.60) |
-| 3D Maxwell, full grid, 0.8 λ, ε = 12 | 0.95 (0.43–2.10) | 0.74 (0.29–1.93) |
+| problem | 300 solves | 1000 solves | 3000 solves |
+|:---|---:|---:|---:|
+| 1D, 3 λ, ε = 6 | 0.86 (0.67–1.09) | 0.97 (0.77–1.22) | 1.01 (0.86–1.20) |
+| 2D E_z, 1.6 λ, ε = 9 | 1.00 (0.54–1.95) | 0.72 (0.37–1.39) | 0.55 (0.37–0.83) |
+| 2D H_z, 1.6 λ, ε = 9 | 2.39 (1.82–3.21) | 2.24 (1.40–3.65) | 3.13 (1.74–6.36) |
+| 2D E_z, source off center | 0.94 (0.82–1.08) | 1.33 (1.06–1.71) | 1.08 (0.73–1.60) |
+| 3D Maxwell, cylindrical grid, ε = 9 | 2.45 (1.50–4.09) | 2.75 (1.58–4.74) | 3.60 (1.95–6.58) |
+| 3D Maxwell, full grid, 0.8 λ, ε = 12 | – | 2.11 (1.13–3.66) | 2.24 (1.04–4.41) |
+| all | 1.37 (1.13–1.65) | 1.51 (1.23–1.84) | 1.58 (1.27–1.97) |
 
-16 starts each, 12 for the full 3D grid. Filter radius 0.06 λ in 1D, 0.12 λ in 2D and on the cylindrical grid, 0.15 λ in full 3D. In 1D some starts end
-at a tenth of the usual LDOS. One E_z start of 16 ended off target at 300 solves, which counts as LDOS 0.001 and pulls that mean down. An earlier
-set of 12 starts gave 0.58 (0.31–1.15) on the full 3D grid at 1000 solves, with the LDOS evaluated at most Γₜ/8 from ω.
+16 starts each, 12 for the full 3D grid; the starts at 3000 solves are not those at 300 and 1000. Filter radius 0.06 λ in 1D, 0.12 λ in 2D and on the
+cylindrical grid, 0.15 λ in full 3D.
+The E_z loss at 3000 solves is unexplained; it probably does not come from the β rule, because half the budget at a fixed β loses as much.
 
 Time per solve, one thread, against version 0.5.1: 0.86× for H_z and 0.56× for E_z (resolution 20), 0.70× and 0.84× on the full 3D grid (resolution 12 and 16).
 
@@ -116,19 +118,35 @@ once no step improves the design any more (code `:STALLED`). The remedy is mater
 
 ## What did not work
 
-Factors are LDOS ratios to the method above, unless stated otherwise.
+Factors are LDOS ratios. When a stage starts at a higher β too early, the topology freezes before it is good. When it comes too late, the gray design has a
+high Q that depends on gray material and tolerates almost no sharpening (at Q = 50 000, β crept from 3.13 to 3.18 in 600 solves).
 
-**Around the current method**
+**Other ways to raise β** (ratios to version 0.5.1; the rule above gives 1.37, 1.51 and 1.58 at 300, 1000 and 3000 solves)
 
-- Ending the gray and binary stages when progress slows, and cycling between them until the budget ends: 0.83× at 300 solves and 0.87× at 1000
-  over the six problems of the table. On the full 3D grid it changes 0.58 to 0.65 of the old LDOS, within the noise.
+- Half the budget at β = 8, then binary: 1.33, 1.21 and 1.07.
+- Not leaving a stage before a resonance has formed: 1.32, 1.40 and 1.55. Where none can form at β = 1, as in a 1 λ square with ε = 6, a run of 100 solves
+  spent 90 there. The other entries of this list have this rule too.
+- Trying the sharper design first, and a smaller increase of β if it is off target or loses more than half its LDOS: 0.99, 1.55 and 1.52. Not better in long
+  runs, much worse in short ones: a design that depends on gray material tolerates only tiny increases, and the budget ends before it is binary. On
+  eight other starts it gave 0.97 at 1000 solves.
+- As before, but to β = ∞ at once when the design survives it: 0.95 at 1000 solves on a third set of starts, against 1.20.
+- As before, but leaving a stage as soon as the LDOS has doubled: 1.08 at 1000 solves.
+- Design and β together in every step, with the effect of β predicted from the gradients of the last solve (error of second order), on the eight starts:
+  sharpening costs at most what the last step gained, 0.48; changes the material by at most as much as the last step, 0.62; by at
+  most a factor 2 in LDOS when progress slows, 0.23.
+- Gray material that absorbs, Im ε ∝ 4ρ(1 − ρ) (Jensen & Sigmund, J. Opt. Soc. Am. B 22, 1191 (2005)), three strengths on the eight starts: 0.25–0.91.
+- 1/β = length of the last step / distance from the start, never decreasing: 0.76 where half the budget at a fixed β gave 1.10.
+
+**With half the budget at a fixed β** (ratios to that version)
+
+- Ending the gray and binary stages when progress slows, and cycling between them until the budget ends: 0.83× at 300 solves and 0.87× at 1000.
+- Starting to maximize before the resonance is on target: on a polar grid the search built a sharp resonance 4 % off target, which moving it back
+  destroyed (LDOS 0.2 instead of 170 000).
 - Penalty weight ν equal to the multiplier: runs stall far off target.
 - Evaluating the LDOS at most Γₜ/8 from ω instead of on the whole grid: the same within the noise (0.95×, 0.79–1.18, at 1000 solves), and it is not the LDOS
   at the resonance.
 - Accepting a step when the LDOS at ω itself goes up, instead of by the penalty: 0.83× at 1000 solves. The penalty accepts steps that lower that
   LDOS (a quarter of them), and the freedom helps.
-- β from the designs: 1/β = length of the last step / distance from the start, never decreasing, with β = 1 at the start. 0.69× at 1000 solves. In
-  12 runs β reached ∞ after 84–417 solves, before the topology is good.
 - Averaging the LDOS over a frequency window as wide as the detuning, as version 0.5.1 did: 1.00× in that version.
 
 **With earlier versions of the optimizer** (ratios to the version of the time)

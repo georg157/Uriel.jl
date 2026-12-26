@@ -18,7 +18,7 @@ the run stopped. `MAXEVAL_REACHED` is normal; a larger budget usually gives a be
 | file | shows |
 |---|---|
 | [`cavity_1d.jl`](cavity_1d.jl) | `optimize_gray`: maximize the LDOS at the resonance, with the resonance held at ω; compared with the Fabry–Pérot reference |
-| [`cavity_2d.jl`](cavity_2d.jl) | `optimize_binary`: 2D E_z cavity with conic filter and mirror symmetry, first gray (tanh), then exactly binary (β = ∞, sub-pixel-smoothed) |
+| [`cavity_2d.jl`](cavity_2d.jl) | `optimize_binary`: 2D E_z cavity with conic filter and mirror symmetry, from gray to exactly binary (β = ∞, sub-pixel-smoothed) |
 | [`cavity_3d.jl`](cavity_3d.jl) | `optimize_binary` in 3D: scalar Helmholtz cavity in a cube, three mirror symmetries (1/8 of the grid); 1 minute at the default resolution |
 | [`maxwell_3d.jl`](maxwell_3d.jl) | `optimize_binary` with the full vector Maxwell equations (`Maxwell3D`, Yee grid): z-dipole at the center of a cube, three mirrors with the dipole's parities (1/8 of the unknowns); 1 minute at the default resolution |
 | [`gearbox_2d.jl`](gearbox_2d.jl) | polar coordinates: a disc with 8-fold teeth on 1/16 of a `PolarGrid`, against the best rings on a `RadialGrid`, as in the [Gearbox cavities](https://arxiv.org/abs/2610.42003) paper; 2 to 3 minutes at the default resolution |
@@ -33,10 +33,10 @@ the run stopped. `MAXEVAL_REACHED` is normal; a larger budget usually gives a be
 
 | outer radius | disc | LDOS enhancement | Q |
 |---|---|---|---|
-| 1.9 (default) | best rings | 128 | 308 |
+| 1.9 (default) | best rings | 127 | 311 |
 | 1.9 (default) | 8-fold teeth | 165 | 482 |
-| 3 | best rings | 3180 | 7650 |
-| 3 | 8-fold teeth | 3 000 000 | 8 600 000 |
+| 3 | best rings | 437 | 1430 |
+| 3 | 8-fold teeth | 505 000 | 1 440 000 |
 
 The paper reports Q = 16 000 and 4 500 000 for its 8-fold discs of these sizes. At radius 1.9 the run ends in a weak local optimum: version 0.4.0
 found teeth with an LDOS of 3122 and Q = 10 600 there. A high Q is tuned to its grid, so rebuild a design on a finer grid before you rely on it.

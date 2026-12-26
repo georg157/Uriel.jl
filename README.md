@@ -88,9 +88,9 @@ The manual is in [`docs/`](docs/README.md); `make docs` builds it.
 
 ## Performance
 
-The current method against version 0.5.1, LDOS ratio at equal pole solves (geometric mean over 12 to 16 random starts):
-1.4× for H_z, 2.3× in 3D on a cylindrical grid (ε = 9) and 1.7× with the source outside the design region; no clear difference for E_z and on a full 3D
-grid; 0.6× in 1D, where some starts end in weak designs. The time per solve is 14 to 44 % lower in 2D and 16 to 30 % lower in full 3D. Intervals and setups are in
+The current method against version 0.5.1, LDOS ratio at equal pole solves (geometric mean over 12 to 16 random starts, 3000 solves, the default):
+1.6× over six problems. It is 3× or more for H_z and in 3D on a cylindrical grid (ε = 9), about 2× on a full 3D grid, the same in 1D, and 0.6× for E_z with a
+centered source. The time per solve is 14 to 44 % lower in 2D and 16 to 30 % lower in full 3D. Intervals and setups are in
 [`src/optimize/`](src/optimize/README.md#method-and-measurements), older measurements in [`benchmark/`](benchmark/README.md).
 
 ## Repository layout
