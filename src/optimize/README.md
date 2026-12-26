@@ -103,7 +103,9 @@ ratio (new / old, geometric mean, 95 % interval), equal random starts and equal 
 
 16 starts each, 12 for the full 3D grid; the starts at 3000 solves are not those at 300 and 1000. Filter radius 0.06 λ in 1D, 0.12 λ in 2D and on the
 cylindrical grid, 0.15 λ in full 3D.
-The E_z loss at 3000 solves is unexplained; it probably does not come from the β rule, because half the budget at a fixed β loses as much.
+The E_z loss comes from starting at β = 1, not from the objective or the search. After that first stage the designs from different starts resemble
+each other, and most runs end at the same mediocre cavity. Of 48 further starts, 9 passed an LDOS of 25 000, against 36 with version 0.5.1. Starting at
+β = 2, 4 and 8 gave 15, 21 and 29. Over all six problems a start at β = 8 is worse: 0.98 instead of 1.58 at 3000 solves.
 
 Time per solve, one thread, against version 0.5.1: 0.86× for H_z and 0.56× for E_z (resolution 20), 0.70× and 0.84× on the full 3D grid (resolution 12 and 16).
 
@@ -126,6 +128,7 @@ high Q that depends on gray material and tolerates almost no sharpening (at Q = 
 - Half the budget at β = 8, then binary: 1.33, 1.21 and 1.07.
 - Not leaving a stage before a resonance has formed: 1.32, 1.40 and 1.55. Where none can form at β = 1, as in a 1 λ square with ε = 6, a run of 100 solves
   spent 90 there. The other entries of this list have this rule too.
+- Ending the binary stage too once progress slows, and starting the next pass at β = 8: 1.48 at 3000 solves. E_z gained nothing.
 - Trying the sharper design first, and a smaller increase of β if it is off target or loses more than half its LDOS: 0.99, 1.55 and 1.52. Not better in long
   runs, much worse in short ones: a design that depends on gray material tolerates only tiny increases, and the budget ends before it is binary. On
   eight other starts it gave 0.97 at 1000 solves.
