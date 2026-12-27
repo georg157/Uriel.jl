@@ -37,7 +37,7 @@ function move(p, old_grid, new_grid)
 end
 
 grid, fine_grid = make_grid(res), make_grid(2res)
-coarse = cavity(grid; projection = TanhProjection(8.0))
+coarse = cavity(grid; projection = TanhProjection(1.0))
 p0 = 0.3 .+ 0.4rand(MersenneTwister(1), length(coarse.design))
 result = optimize_binary(coarse, p0; maxeval)
 println("resolution $res: ", result)

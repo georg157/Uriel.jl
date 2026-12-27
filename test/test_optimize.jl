@@ -95,6 +95,9 @@ end
     @test vec(r.ε) ≈ permittivity(Uriel.Optimize._binary(c2).design, r.p)
     @test !(vec(r.ε) ≈ permittivity(d2, r.p))
     @test abs(real(r.resonance.ω) - ω) <= -imag(r.resonance.ω)
+    # the first design is seen at the β given in the design
+    first_stage = Uriel.Optimize._sharpened(c2, 4.0)
+    @test r.history.value[1] ≈ optimize_gray(first_stage, p2; maxeval = 1).history.value[1]
     # continued with β = ∞ from the start, a binary design is not made gray again
     binary = CavityProblem(g2, Uriel.Design.with_projection(d2, TanhProjection(Inf)), c2.source, ω)
     @test optimize_binary(binary, r.p; maxeval = 20).value >= 0.99 * r.value

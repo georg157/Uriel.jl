@@ -36,7 +36,7 @@ Every [step](#Search) improves the LDOS and corrects the frequency at once.
 
 ### Binary optimizer
 
-[`optimize_binary`](@ref) runs the same search at a rising ``β``, from ``β = 1``, nearly the identity, to ``β = ∞``, with
+[`optimize_binary`](@ref) runs the same search at a rising ``β``, from the one given in the design to ``β = ∞``, with
 [subpixel smoothing](#Subpixel-smoothed-projection) throughout. At low ``β`` it can change the topology, at high ``β`` it refines the shape:
 
 1. **Optimize** at this ``β`` until progress slows: ``\log \mathrm{LDOS}`` gained three times more slowly per evaluation in the second half of
@@ -44,6 +44,9 @@ Every [step](#Search) improves the LDOS and corrects the frequency at once.
 2. **Sharpen**: double ``β`` and go back to 1. Every stage begins by moving the resonance back onto the target with Newton's method.
 3. **Binary**: above ``β = 1000`` the next is ``β = ∞``, for the rest of the budget. Every accepted design has the target within the
    resonance's half-width.
+
+Start at `TanhProjection(1)`, nearly the identity. A start at 8 gave 0.6 times the LDOS over six test problems at 3000 evaluations, but in a larger test of 2D
+``E_z`` cavities with a centered source it was better.
 
 If the binary stage ends before the budget, the same starts again from the best binary design. The last 10 solves always go to the binary stage.
 

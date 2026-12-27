@@ -20,7 +20,7 @@ p ──symmetry──▶ Sp ──filter──▶ ρ̃ ──projection──�
 - **Filter.** A conic average over `filter_radius`, which suppresses much smaller features. Choose the radius
   from the resolution of the fabrication process.
 - **Projection.** `TanhProjection(β)` is a smoothed step at ½. β = 1 is close to the identity and β = 8 is a usual choice
-  for `optimize_gray`; `optimize_binary` raises β from 1 by itself. The exact step, β = ∞, has zero gradient almost everywhere; [`ssp/`](ssp/README.md) handles that case.
+  for `optimize_gray`. `optimize_binary` starts at the given β and raises it by itself, so give it 1. The exact step, β = ∞, has zero gradient almost everywhere; [`ssp/`](ssp/README.md) handles that case.
 
 References for both are in the [Algorithms](../../docs/src/algorithms.md) page of the manual.
 

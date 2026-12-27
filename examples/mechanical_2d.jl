@@ -36,7 +36,7 @@ design = DesignRegion(
     ε_min = 0,
     ε_max = 1,
     filter_radius = 0.1,
-    projection = TanhProjection(8.0),
+    projection = TanhProjection(1.0),
 )
 force = point_force(grid, center(grid), (1.0, 0.0))   # horizontal force at the center
 problem = CavityProblem(physics, design, force, ω)

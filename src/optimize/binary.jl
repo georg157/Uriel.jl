@@ -25,7 +25,7 @@ function _sharpened(c::CavityProblem, β)
 end
 _binary(c::CavityProblem) = _sharpened(c, Inf)
 
-# One pass, from β = 1 (nearly the identity) to β = ∞ (exactly binary): optimize at this β until progress slows (`_leave_rule`),
+# One pass, from the β given in the design to β = ∞ (exactly binary): optimize at this β until progress slows (`_leave_rule`),
 # double β, and so on. Above β = 1000 the next is ∞, for the rest of the budget. Each stage first moves the resonance back onto the
 # target, and rebuilds what the sharper projection cost.
 # If the binary stage ends early, the same again from the best binary design: a gray stage can move material continuously where
@@ -40,9 +40,9 @@ cut by an interface.
 - `maxeval`: budget in pole solves, each one matrix factorization. The last step may exceed it by one.
 - `verbose`: print progress.
 
-The sharpness β of the projection doubles from 1 to ∞, each time progress slows; the β given in the design is not used, unless it is
-`Inf`: then every design is binary from the start. Use `projection = TanhProjection(Inf)` to continue from the `p` of an earlier
-result: a rise of β from 1 would make that design gray again. The design needs a filter (`filter_radius > 0`).
+The sharpness β starts at the projection of the design and doubles each time progress slows, up to ∞. Give `TanhProjection(1)`, which
+is nearly the identity (without a projection the start is the same). With `TanhProjection(Inf)` every design is binary from the
+start. Use that to continue from the `p` of an earlier result, which a finite β would make gray again. The design needs a filter (`filter_radius > 0`).
 """
 function optimize_binary(
     @nospecialize(c::CavityProblem),
@@ -71,7 +71,7 @@ function optimize_binary(
     end
     ramp = maxeval - 10          # the binary stage gets at least 10 solves, enough to move the design back onto the target
     function pass(p)
-        β = 1.0
+        β = _sharpness(c.design.projection)
         while β < 2000 && used[] < ramp
             p = stage(_sharpened(c, β), p, _leave_rule(); budget = ramp - used[]).p
             β *= 2
@@ -79,8 +79,8 @@ function optimize_binary(
         stage(binary, p, never)
     end
     score(r) = (abs(real(r.pole) - c.ω) <= -imag(r.pole), r.f)
-    best = isinf(_sharpness(c.design.projection)) ? stage(binary, p0, never) : pass(p0)
-    while isfinite(_sharpness(c.design.projection)) && used[] < ramp
+    best = pass(p0)
+    while used[] < ramp
         r = pass(best.p)
         score(r) > score(best) || break
         best = r

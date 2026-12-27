@@ -60,7 +60,7 @@ design = DesignRegion(
     ε_min = 1,
     ε_max = 6 + 1e-4im,                             # a small material loss
     filter_radius = 0.1,                            # sets the length scale
-    projection = TanhProjection(8.0),
+    projection = TanhProjection(1.0),
     symmetry = (:mirror_x, :mirror_y),
 )
 source = point_source(grid, center(grid))
@@ -88,9 +88,9 @@ The manual is in [`docs/`](docs/README.md); `make docs` builds it.
 
 ## Performance
 
-The current method against version 0.5.1, LDOS ratio at equal pole solves (geometric mean over 12 to 16 random starts, 3000 solves, the default):
-1.6× over six problems. It is 3× or more for H_z and in 3D on a cylindrical grid (ε = 9), about 2× on a full 3D grid, the same in 1D, and 0.6× for E_z with a
-centered source. The time per solve is 14 to 44 % lower in 2D and 16 to 30 % lower in full 3D. Intervals and setups are in
+The current method against version 0.5.1, LDOS ratio at equal pole solves (geometric mean over 12 to 16 random starts, 3000 solves, the default, β from 1):
+1.2× over six problems (95 % interval 1.0 to 1.5). It is 2.8× for H_z, 0.7× for E_z with a centered source, and unclear for the other four: 1.8× in 3D on a
+cylindrical grid, 1.3× on a full 3D grid, 0.9× for E_z with the source off center, 0.8× in 1D. The time per solve is 14 to 44 % lower in 2D and 16 to 30 % lower in full 3D. Intervals and setups are in
 [`src/optimize/`](src/optimize/README.md#method-and-measurements), older measurements in [`benchmark/`](benchmark/README.md).
 
 ## Repository layout

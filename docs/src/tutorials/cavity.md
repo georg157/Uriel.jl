@@ -17,7 +17,7 @@ design = DesignRegion(
     ε_min = 1,                                      # air ...
     ε_max = 6 + 1e-4im,                             # ... or dielectric, with a little loss
     filter_radius = 0.1,                            # sets the smallest feature
-    projection = TanhProjection(8.0),
+    projection = TanhProjection(1.0),
     symmetry = (:mirror_x, :mirror_y),
 )
 source = point_source(grid, center(grid))           # point source at the center

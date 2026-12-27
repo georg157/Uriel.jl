@@ -84,7 +84,7 @@ quadratic programming (Nocedal & Wright, *Numerical Optimization*, ch. 18):
 2. the end of the step moved to the nearest point of the box where the linear model of δ is zero;
 3. halved until Powell's penalty −f + ν|δ|, ν ≥ 2|μ|, falls enough. If the full step fails, its frequency is corrected once more first.
 
-**Binary designs** ([`optimize_binary`](binary.jl)). The search runs at a rising projection sharpness β, from 1 (nearly the identity) to ∞ (binary,
+**Binary designs** ([`optimize_binary`](binary.jl)). The search runs at a rising projection sharpness β, from the one given in the design to ∞ (binary,
 subpixel-smoothed). Each stage begins by moving the resonance back onto the target and ends when progress slows. Then β doubles. Above β = 1000 the next
 step is β = ∞, and the binary design gets the rest of the budget, at least 10 solves.
 
@@ -93,19 +93,21 @@ ratio (new / old, geometric mean, 95 % interval), equal random starts and equal 
 
 | problem | 300 solves | 1000 solves | 3000 solves |
 |:---|---:|---:|---:|
-| 1D, 3 λ, ε = 6 | 0.86 (0.67–1.09) | 0.97 (0.77–1.22) | 1.01 (0.86–1.20) |
-| 2D E_z, 1.6 λ, ε = 9 | 1.00 (0.54–1.95) | 0.72 (0.37–1.39) | 0.55 (0.37–0.83) |
-| 2D H_z, 1.6 λ, ε = 9 | 2.39 (1.82–3.21) | 2.24 (1.40–3.65) | 3.13 (1.74–6.36) |
-| 2D E_z, source off center | 0.94 (0.82–1.08) | 1.33 (1.06–1.71) | 1.08 (0.73–1.60) |
-| 3D Maxwell, cylindrical grid, ε = 9 | 2.45 (1.50–4.09) | 2.75 (1.58–4.74) | 3.60 (1.95–6.58) |
-| 3D Maxwell, full grid, 0.8 λ, ε = 12 | – | 2.11 (1.13–3.66) | 2.24 (1.04–4.41) |
-| all | 1.37 (1.13–1.65) | 1.51 (1.23–1.84) | 1.58 (1.27–1.97) |
+| 1D, 3 λ, ε = 6 | 0.86 (0.67–1.09) | 0.97 (0.77–1.22) | 0.80 (0.50–1.16) |
+| 2D E_z, 1.6 λ, ε = 9 | 1.00 (0.54–1.95) | 0.72 (0.37–1.39) | 0.68 (0.44–1.02) |
+| 2D H_z, 1.6 λ, ε = 9 | 2.39 (1.82–3.21) | 2.24 (1.40–3.65) | 2.77 (1.64–4.82) |
+| 2D E_z, source off center | 0.94 (0.82–1.08) | 1.33 (1.06–1.71) | 0.93 (0.74–1.15) |
+| 3D Maxwell, cylindrical grid, ε = 9 | 2.45 (1.50–4.09) | 2.75 (1.58–4.74) | 1.84 (0.96–3.60) |
+| 3D Maxwell, full grid, 0.8 λ, ε = 12 | – | 2.11 (1.13–3.66) | 1.25 (0.88–1.73) |
+| all | 1.37 (1.13–1.65) | 1.51 (1.23–1.84) | 1.22 (1.01–1.47) |
 
-16 starts each, 12 for the full 3D grid; the starts at 3000 solves are not those at 300 and 1000. Filter radius 0.06 λ in 1D, 0.12 λ in 2D and on the
+The last column uses starts that played no part in choosing the method. The other two use starts that did, so they flatter it: at 3000
+solves such starts gave 1.58. All runs start at β = 1. 16 starts each, 12 for the full 3D grid; the starts at 3000 solves are not those at 300 and 1000. Filter radius 0.06 λ in 1D, 0.12 λ in 2D and on the
 cylindrical grid, 0.15 λ in full 3D.
 The E_z loss comes from starting at β = 1, not from the objective or the search. After that first stage the designs from different starts resemble
 each other, and most runs end at the same mediocre cavity. Of 48 further starts, 9 passed an LDOS of 25 000, against 36 with version 0.5.1. Starting at
-β = 2, 4 and 8 gave 15, 21 and 29. Over all six problems a start at β = 8 is worse: 0.98 instead of 1.58 at 3000 solves.
+β = 2, 4 and 8 gave 15, 21 and 29. Over all six problems a start at β = 8 is worse: 0.98 instead of 1.58 at 3000 solves, on the starts used to choose the method. So the examples start at 1
+(`TanhProjection(1)`), and for E_z with a centered source 8 is worth a try.
 
 Time per solve, one thread, against version 0.5.1: 0.86× for H_z and 0.56× for E_z (resolution 20), 0.70× and 0.84× on the full 3D grid (resolution 12 and 16).
 
@@ -123,7 +125,7 @@ once no step improves the design any more (code `:STALLED`). The remedy is mater
 Factors are LDOS ratios. When a stage starts at a higher β too early, the topology freezes before it is good. When it comes too late, the gray design has a
 high Q that depends on gray material and tolerates almost no sharpening (at Q = 50 000, β crept from 3.13 to 3.18 in 600 solves).
 
-**Other ways to raise β** (ratios to version 0.5.1; the rule above gives 1.37, 1.51 and 1.58 at 300, 1000 and 3000 solves)
+**Other ways to raise β** (ratios to version 0.5.1; the rule above gives 1.37, 1.51 and 1.58 at 300, 1000 and 3000 solves on the starts used to choose it)
 
 - Half the budget at β = 8, then binary: 1.33, 1.21 and 1.07.
 - Not leaving a stage before a resonance has formed: 1.32, 1.40 and 1.55. Where none can form at β = 1, as in a 1 λ square with ε = 6, a run of 100 solves

@@ -255,7 +255,11 @@ class Elasticity2D(_Physics):
 
 
 class TanhProjection(_Wrapper):
-    """Smoothed step that pushes the filtered density toward 0 or 1. beta: steepness; eta: threshold."""
+    """Smoothed step that pushes the filtered density toward 0 or 1.
+
+    beta: steepness. optimize_gray keeps it (8 is usual); optimize_binary starts there and raises it: give it 1.
+    eta: threshold.
+    """
 
     def __init__(self, beta, eta=0.5):
         super().__init__(_U.TanhProjection(float(beta), float(eta)))

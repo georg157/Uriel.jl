@@ -30,7 +30,7 @@ design = uriel.DesignRegion(
     uriel.box_mask(grid, (3, 3)),
     eps_max=6 + 1e-4j,
     filter_radius=0.1,
-    projection=uriel.TanhProjection(8),
+    projection=uriel.TanhProjection(1),
     symmetry="mirror_x",
 )
 problem = uriel.CavityProblem(grid, design, source, omega)

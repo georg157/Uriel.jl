@@ -23,7 +23,7 @@ design = DesignRegion(
     ε_min = 1,
     ε_max = 6 + 1e-4im,
     filter_radius = 0.1,
-    projection = TanhProjection(8.0),
+    projection = TanhProjection(1.0),
     symmetry = :mirror_x,
 )
 problem = CavityProblem(grid, design, source, ω)

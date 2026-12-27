@@ -20,7 +20,7 @@ function disc(grid; symmetry = ())
         annulus_mask(grid, R_in, R_out);
         ε_max = 3,
         filter_radius = 0.1,
-        projection = TanhProjection(8.0),
+        projection = TanhProjection(1.0),
         symmetry,
     )
     CavityProblem(grid, design, point_source(grid, center(grid)), ω)

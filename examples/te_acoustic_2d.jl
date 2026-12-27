@@ -20,11 +20,11 @@ p0 = 0.4 .+ 0.2rand(MersenneTwister(1), count(mask))
 
 # TE: ε ∈ [1, 6] with a little loss
 te = TEHelmholtz(grid; ω_pml = ω)
-d_te = DesignRegion(grid, mask; ε_max = 6 + 1e-4im, filter_radius = 0.1, projection = TanhProjection(8.0))
+d_te = DesignRegion(grid, mask; ε_max = 6 + 1e-4im, filter_radius = 0.1, projection = TanhProjection(1.0))
 println("TE        : ", optimize_binary(CavityProblem(te, d_te, source, ω), p0; maxeval))
 
 # Acoustics: the design field is the relative compressibility 1/κ, from 1 (fluid) to 1/6
 ac = AcousticHelmholtz(grid; ω_pml = ω, ρ_solid = 6.0, κ_solid = 6.0)
 d_ac =
-    DesignRegion(grid, mask; ε_min = 1, ε_max = 1 / 6 + 1e-5im, filter_radius = 0.1, projection = TanhProjection(8.0))
+    DesignRegion(grid, mask; ε_min = 1, ε_max = 1 / 6 + 1e-5im, filter_radius = 0.1, projection = TanhProjection(1.0))
 println("acoustics : ", optimize_binary(CavityProblem(ac, d_ac, source, ω), p0; maxeval))

@@ -6,9 +6,10 @@ Versions follow [semantic versioning](https://semver.org): before 1.0, a new min
 
 - `optimize_gray` and `optimize_binary` use the method of the Optics Express paper: they maximize the LDOS at the resonance, with the resonance held at the
   target frequency. The averaged LDOS and the separate return to the target after each step are gone. `optimize_binary` doubles the projection
-  sharpness β from 1 to ∞, each time progress slows, whatever β the design is given. To continue from an earlier result, use `TanhProjection(Inf)`, which keeps the design binary. Calls and results look the same; the designs
-  differ. At the default 3000 solves the LDOS is about 1.6 times higher over six problems: 3 times for H_z and on cylindrical grids,
-  2 times on full 3D grids, the same in 1D, and 0.6 times for E_z with a centered source.
+  sharpness β each time progress slows, from the β of the design to ∞. **Change `TanhProjection(8)` to `TanhProjection(1)` in scripts that call
+  `optimize_binary`**: from 8 the LDOS is about that of 0.5.1. To continue from an earlier result, use `TanhProjection(Inf)`, which keeps the design
+  binary. Calls and results look the same; the designs differ. At the default 3000 solves, from β = 1, the LDOS is about 1.2 times higher over six
+  problems: 2.8 times for H_z, but 0.7 times for E_z with a centered source.
 
 ## 0.5.1
 

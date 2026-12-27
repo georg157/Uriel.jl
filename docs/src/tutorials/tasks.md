@@ -16,7 +16,7 @@ nothing # hide
 much smaller than it are suppressed.
 
 ```@example howto
-coarse = DesignRegion(grid, region; ε_max = 6, filter_radius = 0.2, projection = TanhProjection(8.0))
+coarse = DesignRegion(grid, region; ε_max = 6, filter_radius = 0.2, projection = TanhProjection(1.0))
 nothing # hide
 ```
 
@@ -93,7 +93,7 @@ Construct the wave equation and pass it in place of the grid:
 
 ```@example howto
 wave = TEHelmholtz(grid; ω_pml = ω)
-design = DesignRegion(grid, region; ε_max = 6, filter_radius = 0.1, projection = TanhProjection(8.0))
+design = DesignRegion(grid, region; ε_max = 6, filter_radius = 0.1, projection = TanhProjection(1.0))
 problem = CavityProblem(wave, design, point_source(grid, center(grid)), ω)
 nothing # hide
 ```
