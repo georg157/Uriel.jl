@@ -1,10 +1,9 @@
-# `benchmark/`: performance measurements and the legacy implementation
+# `benchmark/`: performance measurements
 
 ↑ [Repository root](../README.md)
 
 | file | contents |
 |---|---|
-| [`legacy.jl`](legacy.jl) | verbatim copy of `src/` as published, commit `8a0b588` (module `Legacy`, PyPlot removed), so old and new can run side by side |
 | [`pipeline.jl`](pipeline.jl) | end-to-end benchmark of `optimize_gray` / `optimize_binary`: 3 source placements × seeds, equal factorization budget; one summary line per run and the history as CSV in `benchmark/results/` |
 | [`suite.jl`](suite.jl) | every method on every problem, scored as a fraction of the problem's LDOS bound |
 | [`per_evaluation.jl`](per_evaluation.jl) | seconds per evaluation, the published code (objective + constraint) vs. one `ResonanceObjective` call, on the paper's 2D problem |

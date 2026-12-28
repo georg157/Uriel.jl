@@ -9,7 +9,7 @@ if isempty(files)
     files = filter(f -> endswith(f, ".jl"), readlines(`git ls-files --cached --others --exclude-standard`))
 end
 # verbatim copies of the published code, and files deleted but not yet committed
-files = filter(f -> isfile(f) && !(f in ("benchmark/legacy.jl", "test/legacy_reference.jl")), files)
+files = filter(f -> isfile(f) && f != "test/legacy_reference.jl", files)
 changed = filter(f -> !format(f; overwrite = !check), files)
 foreach(f -> println(check ? "needs formatting: " : "formatted: ", f), changed)
 if check && !isempty(changed)

@@ -35,8 +35,7 @@ replaces it with the pole-matched objective (`optimize_gray`, `optimize_binary`)
 4. **Objectives must be pure functions of `p`** while an optimizer stage runs. Cached state
    (factorizations) may only save work, never change a value.
    Violating this stalled CCSA/MMA and breaks line searches (measured; see commit `946f48a`).
-5. `benchmark/legacy.jl` and `test/legacy_reference.jl` are verbatim copies of the published code (`8a0b588`). Never
-   edit or format them.
+5. `test/legacy_reference.jl` is a verbatim copy of published code (`8a0b588`). Never edit or format it.
 6. Plotting stays out of the core dependencies.
 
 ## Architecture rules (checked by `test/architecture.jl`, in tests, pre-commit and CI)

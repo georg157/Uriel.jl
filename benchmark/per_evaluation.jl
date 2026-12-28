@@ -9,12 +9,16 @@
 
 using Uriel, LinearAlgebra, SparseArrays, KrylovKit, Printf
 using Uriel.Optimize: ResonanceObjective
-include(joinpath(@__DIR__, "legacy.jl"))
+# the published solver, from its tag (`git fetch --tags` if git does not know it)
+module Published
+using LinearAlgebra, SparseArrays, KrylovKit
+Base.include_string(@__MODULE__, read(`git -C $(@__DIR__) show paper-v1:src/solve.jl`, String), "paper-v1:src/solve.jl")
+end
 med(f; n = 5) = (f(); sort([@elapsed(f()) for _ in 1:n])[n ÷ 2 + 1])
 
 # the published mod-LDOS objective + frequency constraint at one point (bodies copied from
-# Legacy.mod_LDOS_Optimize2d / Legacy.Eigengradient, which are closures there)
-function legacy_eval(D², ε, ω, b, x₀)
+# `mod_LDOS_Optimize2d` at tag paper-v1, where they are closures)
+function published_eval(D², ε, ω, b, x₀)
     E = spdiagm(ε)
     A = D² - ω^2 .* E
     LU = lu(spdiagm(1 ./ ε) * A)
@@ -23,7 +27,7 @@ function legacy_eval(D², ε, ω, b, x₀)
     v = (D² - real(ω₀)^2 .* E) \ b
     LDOS = -imag(v' * b)
     g = -imag.(real(ω₀)^2 .* conj.(v) .^ 2)
-    ω₀c, ∂ω = Legacy.Eigengradient(A, ε, ω, x₀)      # constraint: second LU + Arnoldi
+    ω₀c, ∂ω = Published.Eigengradient(A, ε, ω, x₀)      # constraint: second LU + Arnoldi
     LDOS, g, ω₀c, ∂ω
 end
 
@@ -38,7 +42,7 @@ for res in parse.(Int, split(get(ENV, "RESOLUTIONS", "20,40"), ","))
     p = 0.3 .+ 0.4 .* rand(length(d))
     ε = permittivity(d, p)
     D² = c.physics.K
-    t_old = med(() -> legacy_eval(D², ε, ω, b, b))
+    t_old = med(() -> published_eval(D², ε, ω, b, b))
     o, gp = ResonanceObjective(c), zeros(length(p))
     t_new = med(() -> o(p .+ 1e-9 .* rand(length(p)), gp))
     @printf("%5d %8d %10d %12.4f %12.4f %8.1fx\n", res, length(g), length(d), t_old, t_new, t_old / t_new)
