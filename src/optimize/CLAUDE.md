@@ -22,7 +22,7 @@ tried next. Most obvious variants have already been measured; see "What did not 
   `_leave_rule`, convergence, the budget), never on counts. Don't add
   knobs for stage counts or β steps. `optimize_binary` needs a filtered design:
   unfiltered pixels have no gradient under the β = ∞ map (it throws).
-- The penalty weight must stay strictly above the multiplier (`ν ≥ 2|μ|`). At `ν = |μ|` detuning costs nothing, and runs stalled 67 half-widths
+- The penalty weight must stay strictly above the multiplier (`ν = 2|μ|`). At `ν = |μ|` detuning costs nothing, and runs stalled 67 half-widths
   off target.
 - Held pixels keep their push against the bound (`_lbfgs_direction`): with a zero step there, the frequency correction pulls them off it and the
   search stops short of the optimum. `_multiplier` and `_onto_target` find one unknown by bisection; a fixed point iteration cycled.

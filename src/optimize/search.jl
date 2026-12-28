@@ -86,13 +86,13 @@ end
 Maximize `f` subject to `δ = 0` over `p ∈ [0,1]ⁿ`, from `p0`. `evaluate(p)` returns a `_Trial`; `used()` is the number of
 evaluations so far.
 
-Each step is a sequential quadratic programming step (Nocedal & Wright, *Numerical Optimization*, ch. 18):
+Each step is a sequential quadratic programming step (Nocedal & Wright, *Numerical Optimization*, ch. 18), as in
+[SLSQP](https://nlopt.readthedocs.io/en/latest/NLopt_Algorithms/#slsqp) but with L-BFGS instead of a dense matrix, so that it suits large designs:
 
 * **Step**: the L-BFGS step (10 pairs) for the slope along the constraint, moved onto the linear model of `δ = 0`. It improves `f`
   and corrects the frequency at once.
-* **Acceptance**: backtracking on Powell's exact penalty `−f + ν|δ|`. `ν` is kept at least twice the multiplier: at the
-  multiplier itself, detuning would cost nothing. If the full step fails, its frequency is corrected once
-  (second-order correction) before the step is halved.
+* **Acceptance**: the step is halved until `−f + ν|δ|` falls, with `ν` twice the multiplier: at the multiplier itself, detuning would
+  cost nothing. This only decides how far to go; the objective is `f` alone.
 * **`stay`**: every accepted design must also have the target within the resonance's half-width. For binary designs, whose
   frequency jumps when an interface crosses a pixel.
 * **Stops**: `leave(best LDOS, evaluations, x)` returns true (`:LEFT`), the budget (`:MAXEVAL_REACHED`), a zero slope (`:SUCCESS`), or a
@@ -106,20 +106,19 @@ function maximize_on_target(evaluate, p0::Vector{Float64}; maxeval::Int, used, s
         design = evaluate(clamp.(z, 0.0, 1.0))::_Trial
         stay ? _reach_target(evaluate, design, more) : design
     end
-    # first onto the target: a high LDOS at another frequency is worthless, and moving a sharp resonance far destroys it
+    # first onto the target: a high LDOS at another frequency is worthless, and a start with every pixel at a bound would end at once
     x = _reach_target(evaluate, evaluate(clamp.(p0, 0.0, 1.0))::_Trial, more)
     isfinite(x.f) || throw(PrecisionLimitError(x.f, NaN))
     best, highest = x, x.f
     S, Y = Vector{Float64}[], Vector{Float64}[]
-    γ, ν, cleared, code = NaN, 0.0, false, :MAXEVAL_REACHED
+    γ, cleared, code = NaN, false, :MAXEVAL_REACHED
     slope(x) = x.multiplier .* x.gδ .- x.gf             # of −f, along the constraint
     while more()
-        ν = max(2abs(x.multiplier), ν / 2 + abs(x.multiplier))
         gx = slope(x)
         free = .!(((x.p .<= 0) .& (gx .> 0)) .| ((x.p .>= 1) .& (gx .< 0)))
         any(free .& (gx .!= 0)) || (code = :SUCCESS; break)
         direction = _lbfgs_direction(gx, free, S, Y, γ)
-        y = direction === nothing ? nothing : _backtrack(trial, x, direction, ν, stay, more)
+        y = direction === nothing ? nothing : _backtrack(trial, x, direction, stay, more)
         if y === nothing
             more() || break
             cleared && (code = :STALLED; break)
@@ -166,7 +165,8 @@ function _lbfgs_direction(g, free, S, Y, γ)
 end
 
 # The first design along the step that lowers the penalty enough, or `nothing`
-function _backtrack(trial, x::_Trial, direction, ν, stay, more)
+function _backtrack(trial, x::_Trial, direction, stay, more)
+    ν = 2abs(x.multiplier)
     step = _onto_target(x.p .+ direction, x) .- x.p
     penalty(y) = -y.f + ν * abs(y.δ)
     slope = -dot(x.gf, step) - ν * abs(x.δ)
@@ -183,10 +183,6 @@ function _backtrack(trial, x::_Trial, direction, ν, stay, more)
     while slope < 0 && t > 1e-4 && more()
         y = trial(x.p .+ t .* step)
         accept(y, t) && return y
-        if t == 1 && isfinite(y.f) && more()
-            y = trial(_onto_target(y.p, y))
-            accept(y, t) && return y
-        end
         t /= 2
     end
     nothing

@@ -121,12 +121,12 @@ by contour integration, because ``A^{-1}`` is analytic in the upper half-plane f
 ### Search
 
 [`maximize_on_target`](https://github.com/georg157/Uriel.jl/blob/main/src/optimize/search.jl) is sequential quadratic programming [2, chapter 18] with limited-memory BFGS curvature [5].
+It is the method of NLopt's [SLSQP](https://nlopt.readthedocs.io/en/latest/NLopt_Algorithms/#slsqp) for large designs: SLSQP stores a dense matrix over all pixels, this search 10 past steps.
 It first moves the resonance of the starting design onto the target by Newton's method on ``δ``, then repeats:
 
 1. **Direction**: the L-BFGS step for the slope along the constraint, ``\nabla f - μ \nabla δ``, with ``μ`` the multiplier of ``δ = 0``.
 2. **Correction**: the end of the step is moved to the nearest point of the box where the linear model of ``δ`` is zero, a problem with one unknown.
-3. **Acceptance**: the step is halved until Powell's exact penalty ``-f + ν|δ|`` falls enough, with ``ν ≥ 2|μ|``. If the full step fails, its frequency is
-   corrected once more first (second-order correction).
+3. **Acceptance**: the step is halved until ``-f + ν|δ|`` falls enough, with ``ν = 2|μ|``. This only sets the length of the step: the objective is ``f`` alone.
 
 - **Assumes** smooth ``f`` and ``δ``. A switch of the dominant pole violates this; the memory is cleared after a failed step.
 - **Parameters**: 10 correction pairs.

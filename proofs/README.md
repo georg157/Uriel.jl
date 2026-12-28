@@ -86,8 +86,7 @@ Theorem 3 controls the gains and says nothing about the slope. A design is stati
 sequential quadratic programming with an exact penalty approaches such points is standard (Nocedal & Wright, *Numerical
 Optimization*, chapter 18). `maximize_on_target` supplies the ingredients:
 - a step that improves `f` along the linearized constraint and meets that constraint;
-- a penalty weight at least twice the multiplier, so that detuning never pays, and backtracking until the penalty falls enough;
-- a second-order correction, so that a curved constraint does not shorten good steps;
+- a penalty weight of twice the multiplier, so that detuning never pays, and backtracking until the penalty falls enough;
 - curvature pairs kept only when `sᵀy > 0`, and a memory reset after a failed step.
 
 The assumptions are stronger than the code can promise everywhere:

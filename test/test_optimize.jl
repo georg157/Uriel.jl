@@ -51,6 +51,18 @@ end
     # KKT: a step along the gradient, projected back onto the box and δ = 0, goes nowhere
     @test norm(Uriel.Optimize._onto_target(x.p .+ x.gf, x) .- x.p) < 1e-4
     @test any(q -> q <= 0 || q >= 1, x.p)
+
+    # a start that is optimal at its own frequency, every pixel held at a bound, still has to reach the target
+    gain = [3.0, 2.0, 1.0, 0.5]
+    function linear(p)
+        count[] += 1
+        Uriel.Optimize._Trial(copy(p), dot(gain, p), complex(sum(p) - 2.5, -1e-6), 0.0, copy(gain), ones(4))
+    end
+    for p0 in ([1.0, 1, 0, 0], zeros(4), ones(4)), stay in (false, true)
+        count[] = 0
+        x, code = maximize_on_target(linear, p0; maxeval = 200, used = () -> count[], stay, leave = (_...) -> false)
+        @test code == :SUCCESS && x.p ≈ [1, 1, 0.5, 0]
+    end
 end
 
 @testset "optimize_gray (1D)" begin
