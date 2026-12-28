@@ -45,8 +45,7 @@ Every [step](#Search) improves the LDOS and corrects the frequency at once.
 3. **Binary**: above ``β = 1000`` the next is ``β = ∞``, for the rest of the budget. Every accepted design has the target within the
    resonance's half-width.
 
-Start at `TanhProjection(1)`, nearly the identity. A start at 8 gave 0.6 times the LDOS over six test problems at 3000 evaluations, but in a larger test of 2D
-``E_z`` cavities with a centered source it was better.
+Start at `TanhProjection(1)`, nearly the identity. A start at 8 gave 0.6 times the LDOS over six test problems at 3000 evaluations.
 
 If the binary stage ends before the budget, the same starts again from the best binary design. The last 10 solves always go to the binary stage.
 

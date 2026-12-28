@@ -109,10 +109,14 @@ The new version starts at β = 1, 0.5.1 at its recommended 8. Every run ended wi
 detuning was 0.12 half-widths, which costs 1.4 % of the LDOS at ω. Filter radius 0.06 λ in 1D, 0.12 λ in 2D and on the
 cylindrical grid, 0.15 λ in full 3D.
 
-The E_z loss comes from starting at β = 1, not from the objective or the search. After that first stage the designs from different starts resemble
-each other, and most runs end at the same mediocre cavity. Of 48 further starts, 9 passed an LDOS of 25 000, against 36 with version 0.5.1. Starting at
-β = 2, 4 and 8 gave 15, 21 and 29. Over all six problems a start at β = 8 is worse: 0.98 instead of 1.58 at 3000 solves, on the starts used to choose the method. So the examples start at 1
-(`TanhProjection(1)`), and for E_z with a centered source 8 is worth a try.
+**E_z with a centered source.** The cavity in the table is an unlucky one. Over 12 others, chosen beforehand (boxes of 1.2 to 2 λ with ε = 6 and 12, and
+filter radii of 0.08 λ and 0.2 λ with ε = 9; 12 starts each, 3000 solves), the ratio is 0.79 (0.64–0.92, over cavities). A start at β = 8 gives 0.83
+(0.70–0.96), so the first β is not the main cause. With 5400 solves, which take 1.13 times as long as the 3000 of version 0.5.1, it is 0.88 (0.71–1.03). Two
+cavities make most of the difference, with 0.35 and 0.57. At β = 1 the filter averages a random start out, so designs from different starts resemble each
+other: 48 starts on the cavity in the table gave 29 different designs, against 48 from β = 8.
+
+Over the six problems a start at β = 8 is worse: 0.98 instead of 1.58 at 3000 solves, on the starts used to choose the method. So the examples start at 1
+(`TanhProjection(1)`).
 
 Time per solve, one thread, against version 0.5.1: 0.86× for H_z and 0.56× for E_z (resolution 20), 0.70× and 0.84× on the full 3D grid (resolution 12 and 16).
 
