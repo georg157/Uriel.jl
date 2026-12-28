@@ -56,39 +56,15 @@ parse_file(path) = Meta.parseall(read(path, String); filename = path)
 
 _strip(x) = x isa Expr && x.head in (:(::), :where, :curly, :(<:)) ? _strip(x.args[1]) : x
 
-"Name a definition binds at top level, or `nothing`."
+"Name a definition binds at top level, or `nothing` (also for methods of other owners, such as `Base.f(...)`)."
 function _defined_name(ex)
     ex isa Expr || return nothing
-    h = ex.head
-    if h === :macrocall && !isempty(ex.args) && ex.args[1] isa GlobalRef && ex.args[1].name === Symbol("@doc")
-        return _defined_name(ex.args[end])
-    elseif h === :macrocall
-        return _defined_name(ex.args[end])
-    elseif h in (:const, :global)
-        return _defined_name(ex.args[1])
-    elseif h === :struct
-        n = _strip(ex.args[2])
-        return n isa Symbol ? n : nothing
-    elseif h in (:abstract, :primitive)
-        n = _strip(ex.args[1])
-        return n isa Symbol ? n : nothing
-    elseif h === :macro
-        n = ex.args[1].args[1]
-        return Symbol("@", n)
-    elseif h in (:function, :(=))
-        lhs = _strip(ex.args[1])
-        lhs isa Symbol && return lhs
-        if lhs isa Expr && lhs.head === :call
-            f = _strip(lhs.args[1])
-            f isa Symbol && return f
-            # `(T::Type)(...)` or `Base.f(...)`: methods on other owners
-            return nothing
-        end
-        if lhs isa Expr && lhs.head === :tuple
-            return nothing
-        end
-    end
-    return nothing
+    ex.head === :macrocall && return _defined_name(ex.args[end])
+    ex.head in (:const, :global) && return _defined_name(ex.args[1])
+    ex.head in (:struct, :abstract, :primitive, :function, :(=)) || return nothing
+    name = _strip(ex.args[ex.head === :struct ? 2 : 1])
+    name isa Expr && name.head === :call && (name = _strip(name.args[1]))
+    return name isa Symbol ? name : nothing
 end
 
 "Top-level names first defined by each file, as Dict(name => file index)."
@@ -98,13 +74,6 @@ function owners(files, dir = SRC)
         for ex in parse_file(joinpath(dir, f)).args
             n = _defined_name(ex)
             n === nothing || haskey(owner, n) || (owner[n] = i)
-            # `struct` fields and nested consts in `begin` blocks
-            if ex isa Expr && ex.head === :block
-                for e in ex.args
-                    m = _defined_name(e)
-                    m === nothing || haskey(owner, m) || (owner[m] = i)
-                end
-            end
         end
     end
     return owner

@@ -51,6 +51,7 @@ formula relies on it. Loss and PML make them complex and not Hermitian.
    | `mass_vjp(prob, ε, a, c)` | the derivative of `aᵀM(ε)c` with respect to `ε` |
    | `parameter_length(prob)` | the length of `ε` |
 
+   All but the last have defaults for a diagonal `M`, a fixed `K` or a `LinearMatrix`, so most waves define fewer.
    [`helmholtz.jl`](helmholtz.jl) is the shortest complete example.
 2. If `M` is diagonal, define `mass_matrix_is_diagonal` and `mass_diagonal`. Symmetry reduction needs them, and a
    `K` that is fixed or a `LinearMatrix` (`_linear_stiffness`).

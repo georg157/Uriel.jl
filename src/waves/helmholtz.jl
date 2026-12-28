@@ -20,7 +20,6 @@ struct ScalarHelmholtz{N} <: AbstractResonanceProblem
     grid::Grid{N}
     ω_pml::Float64
     K::SparseMatrixCSC{ComplexF64, Int}
-    diag_idx::Vector{Int}     # positions of the diagonal entries in K.nzval
     wave_speed_constant::Float64       # c of the wave-speed correction M = ε(1 − cε)
 end
 
@@ -32,35 +31,20 @@ _wave_speed_constant(g::Grid{N}, ω) where {N} =
 _wave_speed_constant(p::ScalarHelmholtz) = p.wave_speed_constant
 
 function ScalarHelmholtz(g::Grid; ω_pml::Real, correct_wave_speed::Bool = true)
-    K = laplacian(g, ω_pml)
-    ScalarHelmholtz(
-        g,
-        Float64(ω_pml),
-        K,
-        _diagonal_positions(K),
-        correct_wave_speed ? _wave_speed_constant(g, ω_pml) : 0.0,
-    )
+    c = correct_wave_speed ? _wave_speed_constant(g, ω_pml) : 0.0
+    ScalarHelmholtz(g, Float64(ω_pml), laplacian(g, ω_pml), c)
 end
 
 parameter_length(p::ScalarHelmholtz) = length(p.grid)
 stiffness(p::ScalarHelmholtz, ε) = p.K
-mass(p::ScalarHelmholtz, ε) = spdiagm(0 => mass_diagonal(p, ε))
-stiffness_vjp(p::ScalarHelmholtz, ε, a, c) = zeros(ComplexF64, length(ε))
 mass_vjp(p::ScalarHelmholtz, ε, a, c) = _compensated_slope.(vec(ε), p.wave_speed_constant) .* a .* c
 
-# A = K - ω² M(ε) built by writing into a copy of K's nonzeros: keeps the sparsity
-# pattern identical between iterations (needed for symbolic-factorization reuse).
-function system_matrix(p::ScalarHelmholtz, ε, ω)
+mass_matrix_is_diagonal(::ScalarHelmholtz) = true
+function mass_diagonal(p::ScalarHelmholtz, ε)
     length(ε) == length(p.grid) ||
         throw(DimensionMismatch("ε has $(length(ε)) values, the grid has $(length(p.grid)) nodes"))
-    A = copy(p.K)
-    @inbounds for (k, j) in enumerate(p.diag_idx)
-        A.nzval[j] -= ω^2 * _compensated(ε[k], p.wave_speed_constant)
-    end
-    A
+    _compensated.(vec(ε), p.wave_speed_constant)
 end
-mass_matrix_is_diagonal(::ScalarHelmholtz) = true
-mass_diagonal(p::ScalarHelmholtz, ε) = _compensated.(vec(ε), p.wave_speed_constant)
 
 fixed_stiffness(::ScalarHelmholtz) = true
 

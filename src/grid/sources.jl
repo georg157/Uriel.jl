@@ -17,27 +17,33 @@ function point_source(g::Grid{N}, p; amplitude = 1.0) where {N}
     end
     p = _point(g, p)
     _check_in_box(g, p)
-    # per axis: the node below and the fraction toward the next one, snapped to 0 or ½ when
-    # within round-off (a point on a node or exactly midway gives exact, symmetric weights)
-    axes = ntuple(N) do i
-        t = _node_number(g, i, p[i])
-        periodic = g.edges[i] === :periodic
-        t = periodic ? t : clamp(t, 1, g.n[i])
-        i0 = periodic ? floor(Int, t) : min(floor(Int, t), g.n[i] - 1)
-        f = t - i0
-        f = abs(f) < 1e-9 ? 0.0 : abs(f - 1) < 1e-9 ? 1.0 : abs(f - 0.5) < 1e-9 ? 0.5 : f
-        node(k) = periodic ? mod1(k, g.n[i]) : k
-        g.n[i] == 1 ? ((1, 1.0),) : ((node(i0), 1 - f), (node(i0 + 1), f))
-    end
-    for corner in Iterators.product(axes...)
-        w = prod(last, corner)
-        w == 0 || (b[CartesianIndex(first.(corner))] += amplitude * w)
-    end
+    b .+= amplitude .* _spread(ntuple(a -> _node_number(g, a, p[a]), N), g.n, g.edges .=== :periodic)
     for axis in findall(==(:center), g.edges)                    # between the first node and the one across the center
         near = 2p[axis] / g.h[axis]
         _rings(g) || near >= 1 || (b = _shared_across(b, g, axis, near))
     end
     _per_volume!(vec(b), g)
+end
+
+# The share of a unit source that each point of a lattice of size `n` gets, multilinear in the position `t`, counted in points
+function _spread(t, n, periodic = map(_ -> false, n))
+    w = zeros(n)
+    for corner in Iterators.product(map(_shares, t, n, periodic)...)
+        share = prod(last, corner)
+        share == 0 || (w[CartesianIndex(first.(corner))] += share)
+    end
+    w
+end
+# Along one axis: the two points next to t and their shares, snapped to 0 or ½ when within round-off, so that a point on a node or
+# exactly midway gives exact, symmetric weights
+function _shares(t, n, periodic = false)
+    t = periodic ? t : clamp(t, 1, n)
+    i = periodic ? floor(Int, t) : min(floor(Int, t), n - 1)
+    f = t - i
+    for exact in (0.0, 0.5, 1.0)
+        abs(f - exact) < 1e-9 && (f = exact)
+    end
+    periodic ? ((mod1(i, n), 1 - f), (mod1(i + 1, n), f)) : ((i, 1 - f), (i + 1, f))
 end
 
 # `near` is 0 at the center and 1 at the first node. The value at the center is the mean over the first nodes that meet there: all angles

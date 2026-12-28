@@ -123,7 +123,7 @@ Time per solve, one thread, against version 0.5.1: 0.86× for H_z and 0.56× for
 **Precision floor of lossless designs.** Without loss the optimizer drives Q to about
 10¹⁴–10¹⁵, where Im ω₀ ≈ Re ω₀/2Q is below the round-off of the eigenvalue. Q and the LDOS at
 Re ω₀ are then noise, and the LDOS can turn negative (the published code crashed in `log` here).
-`ResonanceObjective` raises `PrecisionLimitError` on a non-positive LDOS; `optimize_gray` stops
+`ResonanceObjective` returns −∞ on a non-positive LDOS, so the search backs off; `optimize_gray` stops
 once no step improves the design any more (code `:STALLED`). The remedy is material loss
 (complex `ε_max`).
 

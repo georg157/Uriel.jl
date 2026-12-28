@@ -20,8 +20,8 @@ a wave type or changing an operator.
   gradient silently, so test the symmetry first.
 - A wave type defines the interface in `interface.jl`, plus `_unknowns` to get symmetry reduction and
   `_source_nodes` if its unknowns are not one per node.
-- `ScalarHelmholtz.system_matrix` writes into a copy of `K.nzval` at cached diagonal
-  positions, which keeps the sparsity pattern fixed. Keep it that way: every factorization
+- `system_matrix` writes a diagonal mass into a copy of `K.nzval`, which keeps the sparsity pattern fixed.
+  Keep it that way: every factorization
   after the first reuses the symbolic analysis (`lu!`, Pardiso's numeric phase).
 - Design-dependent stiffness (ScalarWave, Elasticity2D) is a `LinearMatrix`: K(ε) = Σθ_f K_f
   with nzval = Φθ, built once. Assembly is a mat-vec, and VJPs go through Φᵀ. Gradients of

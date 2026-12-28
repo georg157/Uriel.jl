@@ -33,28 +33,13 @@ complex_frequency(ω, q_bandwidth) = ω * (1 + im / (2q_bandwidth))
 """
     averaged_ldos(prob, ε, ω, b; q_bandwidth) -> Float64
 
-**Bandwidth-averaged LDOS** (Liang & Johnson, Opt. Express 21, 30812 (2013)): the LDOS
-averaged over a Lorentzian window of full width `ω/q_bandwidth` centered at `ω`,
+The LDOS averaged over a Lorentzian window of full width `ω/q_bandwidth` centered at `ω` (Liang & Johnson, Opt. Express 21, 30812
+(2013)). `A(ω)⁻¹` is analytic in the upper half plane, so the average is one solve at a complex frequency,
 
-    ⟨LDOS⟩(ω) = ∫ LDOS(ω′) (Γ/π) / ((ω′ − ω)² + Γ²) dω′  =  Im[b† A(ω + iΓ)⁻¹ b],
-    Γ = ω / 2q_bandwidth.
+    ∫ LDOS(ω′) (Γ/π) / ((ω′ − ω)² + Γ²) dω′  =  Im[b† A(ω + iΓ)⁻¹ b],    Γ = ω / 2q_bandwidth,
 
-The second form follows by contour integration, because the Green's function `A(ω)⁻¹` is
-analytic in the upper half plane (e^{-iωt}, passive media, all resonances have Im ω₀ < 0).
-It is computed exactly as the second form, i.e. one ordinary solve at a complex frequency.
-(Our PML is stretched at the fixed `ω_pml`, so the mirror poles −ω̄₀ also enter the
-contour, and the equality to the real-axis average holds only up to O(1/q_bandwidth).)
-
-What it does to a resonance ω₀ = ω_r − iω_r/2Q near ω: the response saturates at an
-effective quality factor `1/Q_eff = 1/Q + 1/q_bandwidth`. So:
-
-- it rewards Q only up to ≈ `q_bandwidth` (the physically meaningful Q for a source or
-  detector of that bandwidth), which removes the precision floor at Q ≳ 10¹⁴;
-- `A(ω + iΓ)` is never closer than Γ to singular, so the solve is well conditioned;
-- every resonance within ≈ Γ of ω contributes, so no eigensolve, mode tracking, or
-  frequency constraint is needed: maximizing ⟨LDOS⟩ at ω pulls a mode onto ω by itself;
-- the landscape is smoothed on the scale Γ. Small `q_bandwidth` gives a broad, smooth
-  landscape.
+up to O(1/q_bandwidth): the PML is stretched at the fixed `ω_pml`, so the mirror poles −ω̄₀ enter as well. The response of a resonance
+saturates at `1/Q_eff = 1/Q + 1/q_bandwidth`.
 """
 averaged_ldos(prob::AbstractResonanceProblem, ε, ω, b; q_bandwidth::Real) =
     ldos(prob, ε, complex_frequency(ω, q_bandwidth), b)

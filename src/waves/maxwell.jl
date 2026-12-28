@@ -48,78 +48,35 @@ struct Maxwell3D{N} <: AbstractResonanceProblem
     cache::Base.RefValue{_MaxwellMatrices}
 end
 
-# 1D pieces along one axis: difference nodes → half nodes ((n+1) × n, Dirichlet walls), the
-# half-node ← node average, and the PML stretch s = 1 + iσ/ω_pml on nodes and on half nodes.
-function _yee_axis(g::Grid, axis::Integer, ω_pml::Real)
-    n = g.n[axis]
-    D = _difference(g, axis)
-    s(ξ) = 1 + im * _pml_sigma(ξ, g, axis) / ω_pml
-    (D = D, av = _link_average(n), node = s.(_from_wall(g, axis, 1:n)), half = s.(_from_wall(g, axis, (0:n) .+ 0.5)))
+# f(s, c) at each component c of E (`along`: on the links along c) or of curl E (half a step along the other axes), with s the
+# lengths of a unit step there, stretched by the PML
+function _on_links(f, g::Grid{3}, ω_pml, along::Bool)
+    lattice(a, c) = [_stretched(g, a, i, ω_pml) for i in ((a == c) == along ? (0:g.n[a]) .+ 0.5 : 1:g.n[a])]
+    at(c) = Iterators.product(ntuple(a -> lattice(a, c), 3)...)
+    reduce(vcat, [ComplexF64[f(g.scales(first.(q)) .* last.(q), c) for q in at(c)][:] for c in 1:3])
 end
 
-# f(s, c) for each component c of E (`along` = 0.5: on the links along c) or of the curl (0: half a step along the other axes),
-# with the lengths s of a unit step there
-function _on_links(g::Grid{3}, ω_pml, f, along)
-    at(c) = Iterators.product(ntuple(a -> (a == c) == (along == 0.5) ? (0:g.n[a]) .+ 0.5 : (1:g.n[a]) .+ 0.0, 3)...)
-    reduce(vcat, [vec([f(g.scales(ntuple(a -> _stretched(g, a, i[a], ω_pml)[1], 3)), c) for i in at(c)]) for c in 1:3])
+# The plain Yee curl, edges → faces: (curl E)_h = ±∂_w E_e for the three different axes h, w, e
+function _yee_curl(g::Grid{3})
+    block(h, e) =
+        if h == e
+            spzeros(prod(g.n .+ ((1, 2, 3) .!= h)), prod(g.n .+ ((1, 2, 3) .== e)))
+        else
+            w = 6 - h - e
+            (mod(w - h, 3) == 1 ? 1 : -1) * _along(_difference(g, w), w, g.n .+ ((1, 2, 3) .== e))
+        end
+    reduce(vcat, [reduce(hcat, [block(h, e) for e in 1:3]) for h in 1:3])
 end
-
-# kron with x fastest: factors given as (x, y, z)
-_kron3(x, y, z) = kron(z, kron(y, x))
-# outer product of three vectors, x fastest
-_outer3(x, y, z) = vec(x .* reshape(y, 1, :) .* reshape(z, 1, 1, :))
 
 function Maxwell3D(g::Grid{3}; ω_pml::Real, correct_wave_speed::Bool = true)
-    ax = ntuple(a -> _yee_axis(g, a, ω_pml), 3)
-    Id = ntuple(a -> sparse(1.0I, g.n[a], g.n[a]), 3)            # on nodes
-    Ih = ntuple(a -> sparse(1.0I, g.n[a] + 1, g.n[a] + 1), 3)    # on half nodes
-    # ∂_w from an E component to an H component (the other two axes carry over)
-    # E_x (h,n,n), E_y (n,h,n), E_z (n,n,h);  H_x (n,h,h), H_y (h,n,h), H_z (h,h,n)
-    Dy_Ez = _kron3(Id[1], ax[2].D, Ih[3])     # E_z → H_x
-    Dz_Ey = _kron3(Id[1], Ih[2], ax[3].D)     # E_y → H_x
-    Dz_Ex = _kron3(Ih[1], Id[2], ax[3].D)     # E_x → H_y
-    Dx_Ez = _kron3(ax[1].D, Id[2], Ih[3])     # E_z → H_y
-    Dx_Ey = _kron3(ax[1].D, Ih[2], Id[3])     # E_y → H_z
-    Dy_Ex = _kron3(Ih[1], ax[2].D, Id[3])     # E_x → H_z
-    Z(a, b) = spzeros(size(a, 1), size(b, 2))
-    C = [
-        Z(Dz_Ey, Dz_Ex) -Dz_Ey Dy_Ez
-        Dz_Ex Z(Dz_Ex, Dz_Ey) -Dx_Ez
-        -Dy_Ex Dx_Ey Z(Dx_Ey, Dx_Ez)
-    ]
-    # UPML factors: Λ_ww = Π_{v≠w} s_v / s_w at each point
-    sx, sy, sz = ax[1], ax[2], ax[3]
-    Λe = [
-        _outer3(1 ./ sx.half, sy.node, sz.node)          # E_x at (half, node, node)
-        _outer3(sx.node, 1 ./ sy.half, sz.node)          # E_y
-        _outer3(sx.node, sy.node, 1 ./ sz.half)          # E_z
-    ]
-    μinv = [
-        _outer3(sx.node, 1 ./ sy.half, 1 ./ sz.half)     # 1/Λ_xx at H_x (node, half, half)
-        _outer3(1 ./ sx.half, sy.node, 1 ./ sz.half)     # 1/Λ_yy at H_y
-        _outer3(1 ./ sx.half, 1 ./ sy.half, sz.node)     # 1/Λ_zz at H_z
-    ]
-    if !_cartesian(g)            # lengths s of a unit step: V/s_c² for ε and s_c²/V for the curl, V = Πs; unknowns are s_c E_c
-        all(==(:pml), g.edges) || throw(ArgumentError("Maxwell3D needs :pml at every edge in coordinates of your own"))
-        _check_pml(g, ω_pml)
-        Λe .*= _on_links(g, ω_pml, (s, c) -> prod(s) / s[c]^2, 0.5)
-        μinv .*= _on_links(g, ω_pml, (s, c) -> s[c]^2 / prod(s), 0.0)
-    end
-    average = [
-        _kron3(sparse(ax[1].av), Id[2], Id[3])
-        _kron3(Id[1], sparse(ax[2].av), Id[3])
-        _kron3(Id[1], Id[2], sparse(ax[3].av))
-    ]
-    Maxwell3D{3}(
-        g,
-        Float64(ω_pml),
-        sparse(C),
-        μinv,
-        average,
-        Λe,
-        correct_wave_speed ? _wave_speed_constant(g, ω_pml) : 0.0,
-        Ref{_MaxwellMatrices}(nothing),
-    )
+    all(==(:pml), g.edges) || throw(ArgumentError("Maxwell3D needs :pml at every edge in coordinates of your own"))
+    _cartesian(g) || _check_pml(g, ω_pml)
+    # with V = Πs: V/s_c² for ε and s_c²/V for the curl, for unknowns that are E_c times the length of a step
+    Λ = _on_links((s, c) -> prod(s) / s[c]^2, g, ω_pml, true)
+    μinv = _on_links((s, c) -> s[c]^2 / prod(s), g, ω_pml, false)
+    average = reduce(vcat, [_along(_link_average(g.n[c]), c, g.n) for c in 1:3])
+    c = correct_wave_speed ? _wave_speed_constant(g, ω_pml) : 0.0
+    Maxwell3D{3}(g, Float64(ω_pml), _yee_curl(g), μinv, average, Λ, c, Ref{_MaxwellMatrices}(nothing))
 end
 
 _has_static_fields(::Maxwell3D) = true
@@ -159,7 +116,6 @@ system_size(p::Maxwell3D) = size(p.curl, 2)
 _wave_speed_constant(p::Maxwell3D) = p.wave_speed_constant
 fixed_stiffness(::Maxwell3D) = true
 stiffness(p::Maxwell3D, ε) = _matrices(p)[1]
-stiffness_vjp(p::Maxwell3D, ε, a, c) = zeros(ComplexF64, length(ε))
 _linear_mass(p::Maxwell3D) = _matrices(p)[2]
 _mass_coefficients(p::Maxwell3D, ε) =
     _on_nodes(p, ε) ? [_compensated.(p.average * vec(ε), p.wave_speed_constant); zeros(_n_tensor_entries(p))] : ε
@@ -168,19 +124,6 @@ function _mass_coefficients_vjp(p::Maxwell3D, ε, g)
     slope = _compensated_slope.(p.average * vec(ε), p.wave_speed_constant)
     transpose(p.average) * (slope .* g[1:system_size(p)])
 end
-mass(p::Maxwell3D, ε) = _assemble(_linear_mass(p), _mass_coefficients(p, ε))
-mass_vjp(p::Maxwell3D, ε, a, c) =
-    (L = _linear_mass(p); _mass_coefficients_vjp(p, ε, transpose(L.Φ) * (a[L.I] .* c[L.J])))
-
-# The two of n points next to the position t, counted in points, and the part of a source each gets
-function _shares(t, n)
-    u = clamp(t, 1, n)
-    i0 = min(floor(Int, u), n - 1)
-    f = u - i0
-    f = abs(f) < 1e-9 ? 0.0 : abs(f - 1) < 1e-9 ? 1.0 : abs(f - 0.5) < 1e-9 ? 0.5 : f
-    ((i0, 1 - f), (i0 + 1, f))
-end
-
 # Spread multilinearly over the nearest edges of that component: the weights sum to 1, and a source at the center of a
 # symmetric grid stays symmetric.
 """
@@ -192,33 +135,20 @@ electric LDOS of that polarization.
 function dipole_source(prob::Maxwell3D{3}, point, axis::Integer)
     1 <= axis <= 3 || throw(ArgumentError("axis must be 1, 2 or 3"))
     g = prob.grid
-    n = g.n
-    dims = ntuple(a -> a == axis ? n[a] + 1 : n[a], 3)
-    x = Tuple(point)
-    length(x) == 3 || throw(DimensionMismatch("point has $(length(x)) coordinates, grid has 3"))
+    dims, x = ntuple(a -> g.n[a] + (a == axis), 3), _point(g, point)
     # position in index units of that component's lattice (half nodes along `axis`)
     t = ntuple(a -> _node_number(g, a, x[a]; links = a == axis), 3)
-    w = zeros(dims)
-    corners = ntuple(3) do a
-        _shares(t[a], dims[a])
-    end
-    for c in Iterators.product(corners...)
-        v = prod(last, c)
-        v == 0 || (w[CartesianIndex(first.(c))] += v)
-    end
+    w = _spread(t, dims)
     if !_even(g)                 # unknowns are √V E, as in `_per_volume!`; V is the volume around an edge
         width(a, i) = a == axis ? _link_length(g, a, i - 1) : _cell_width(g, a, i)
         w ./= [sqrt(prod(width(a, I[a]) / g.h[a] for a in 1:3)) for I in CartesianIndices(w)]
     end
     if !_cartesian(g)            # unknowns are s E, s the length of a step
-        w ./= [
-            real(g.scales(ntuple(a -> _from_wall(g, a, I[a] - (a == axis) / 2) - g.pml[a], 3))[axis]) for
-            I in CartesianIndices(w)
-        ]
+        at(a, i) = _from_wall(g, a, i - (a == axis) / 2) - g.pml[a]
+        w ./= [real(g.scales(ntuple(a -> at(a, I[a]), 3))[axis]) for I in CartesianIndices(w)]
     end
-    offsets = (0, (n[1] + 1) * n[2] * n[3], (n[1] + 1) * n[2] * n[3] + n[1] * (n[2] + 1) * n[3])
     b = zeros(ComplexF64, system_size(prob))
-    b[(offsets[axis] + 1):(offsets[axis] + length(w))] .= vec(w)
+    b[(1:length(w)) .+ (0, _last_links(g)...)[axis]] = w
     b
 end
 

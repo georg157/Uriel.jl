@@ -111,7 +111,9 @@ function maximize_on_target(evaluate, p0::Vector{Float64}; maxeval::Int, used, s
     end
     # first onto the target: a high LDOS at another frequency is worthless, and a start with every pixel at a bound would end at once
     x = _reach_target(evaluate, evaluate(clamp.(p0, 0.0, 1.0))::_Trial, more)
-    isfinite(x.f) || throw(PrecisionLimitError(x.f, NaN))
+    isfinite(x.f) || error(
+        "the LDOS of the start is not resolvable in double precision: Im ω₀ is at round-off level. Add material loss (complex ε_max)",
+    )
     best, highest = x, x.f
     S, Y = Vector{Float64}[], Vector{Float64}[]
     γ, cleared, code = NaN, false, :MAXEVAL_REACHED

@@ -42,7 +42,7 @@ The coefficient `a(ε)` of a design in its wave equation: `⟨a⟩` and `T_cc` o
 `coefficient` is the pair of functions `(a, da/dε)`. A link that leaves the design takes the mean of its two nodes.
 """
 surface_average(d::DesignRegion, p, average, coefficient) =
-    _surface_average(d, p, average, coefficient, _surface(d, p, average, coefficient)...)
+    _surface_average(d, p, average, coefficient, _surface(d, p, average, coefficient))
 
 # The links inside the design and their axes; ∇ρ̃ and `_averages` there and on the nodes
 _surface(d::DesignRegion{N}, p, average, coefficient) where {N} =
@@ -55,22 +55,11 @@ _surface(d::DesignRegion{N}, p, average, coefficient) where {N} =
         push!(∇ρ̃_links, zeros(length(links)))
         on_links = _averages(d, weights * ρ̃, ∇ρ̃_links, coefficient, weights * d.pixel_radius)
         on_nodes = _averages(d, ρ̃, ∇ρ̃, coefficient, d.pixel_radius)
-        links, weights, _link_axis(d.grid, links), ∇ρ̃, ∇ρ̃_links, on_links, on_nodes
+        (; links, weights, axis = _link_axis(d.grid, links), ∇ρ̃, ∇ρ̃_links, on_links, on_nodes)
     end
 
-function _surface_average(
-    d::DesignRegion{N},
-    p,
-    average,
-    coefficient,
-    links,
-    _,
-    axis,
-    ∇ρ̃,
-    ∇ρ̃_links,
-    on_links,
-    on_nodes,
-) where {N}
+function _surface_average(d::DesignRegion{N}, p, average, coefficient, surface) where {N}
+    (; links, axis, ∇ρ̃, ∇ρ̃_links, on_links, on_nodes) = surface
     pairs = _axis_pairs(Val(N))
     mean = ComplexF64.(average * coefficient[1].(permittivity(d, p)))
     mean[links] .= (m[1] for (m, _) in on_links)
@@ -89,21 +78,9 @@ end
 Pull back the derivative `g` of f with respect to `surface_average(design, p, average, coefficient)`.
 """
 surface_average_vjp(d::DesignRegion, p, average, coefficient, g) =
-    _surface_average_vjp(d, p, average, coefficient, g, _surface(d, p, average, coefficient)...)
-function _surface_average_vjp(
-    d::DesignRegion{N},
-    p,
-    average,
-    coefficient,
-    g,
-    links,
-    weights,
-    axis,
-    ∇ρ̃,
-    ∇ρ̃_links,
-    on_links,
-    on_nodes,
-) where {N}
+    _surface_average_vjp(d, p, average, coefficient, g, _surface(d, p, average, coefficient))
+function _surface_average_vjp(d::DesignRegion{N}, p, average, coefficient, g, surface) where {N}
+    (; links, weights, axis, ∇ρ̃, ∇ρ̃_links, on_links, on_nodes) = surface
     pairs, n_links = _axis_pairs(Val(N)), size(average, 1)
     # links that leave the design: through ε on the nodes
     g_outer = g[1:n_links]

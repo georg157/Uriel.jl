@@ -14,7 +14,6 @@ using ..Waves:
     Maxwell3D,
     ScalarWave,
     _assemble,
-    _linear_stiffness_vjp,
     _matrices_uncached,
     _n_coefficients,
     _on_pattern
@@ -40,10 +39,8 @@ import ..Waves:
     mass,
     mass_diagonal,
     mass_matrix_is_diagonal,
-    mass_vjp,
     parameter_length,
     stiffness,
-    stiffness_vjp,
     system_matrix,
     system_size
 using ..Design:

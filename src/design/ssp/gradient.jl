@@ -18,20 +18,12 @@ function gradient_matrices(g::Grid{N}, mask::AbstractArray{Bool}) where {N}
         for (i, gi) in enumerate(idx)
             I = cart[gi]
             h = g.h[axis] * g.scales(ntuple(d -> xs[d][I[d]], N))[axis]
-            jp, jm = design_node(_neighbor(g, I, axis, 1)), design_node(_neighbor(g, I, axis, -1))
-            if jp > 0 && jm > 0
-                append!(rows, (i, i))
-                append!(cols, (jp, jm))
-                append!(vals, (1 / 2h, -1 / 2h))
-            elseif jp > 0
-                append!(rows, (i, i))
-                append!(cols, (jp, i))
-                append!(vals, (1 / h, -1 / h))
-            elseif jm > 0
-                append!(rows, (i, i))
-                append!(cols, (i, jm))
-                append!(vals, (1 / h, -1 / h))
-            end
+            up, down = design_node(_neighbor(g, I, axis, 1)), design_node(_neighbor(g, I, axis, -1))
+            up + down == 0 && continue
+            slope = 1 / (((up > 0) + (down > 0)) * h)       # a missing neighbor is replaced by the node itself
+            append!(rows, (i, i))
+            append!(cols, (up > 0 ? up : i, down > 0 ? down : i))
+            append!(vals, (slope, -slope))
         end
         sparse(rows, cols, vals, n, n)
     end

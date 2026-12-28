@@ -1,24 +1,5 @@
 # The objective: log LDOS at the resonance, and how far the resonance lies from the target, with both gradients.
 
-"""
-    PrecisionLimitError(value, Q)
-
-Thrown by [`ResonanceObjective`](@ref) when the LDOS is not finite and positive. For a lossless
-cavity this happens once Q is so large (≳ 1e13–1e14 at moderate resolution) that the pole's
-imaginary part drops below round-off, so Q and the LDOS are noise. To go further,
-regularize physically: give the material some loss (complex `ε_max`), which caps
-Q ≲ Re ε / Im ε.
-"""
-struct PrecisionLimitError <: Exception
-    value::Float64
-    Q::Float64
-end
-Base.showerror(io::IO, e::PrecisionLimitError) = print(
-    io,
-    "PrecisionLimitError: objective value $(e.value) at Q ≈ $(e.Q) is not resolvable in double precision ",
-    "(Im ω₀ is at round-off level); add material loss (complex ε_max) to cap Q",
-)
-
 # What `source_pole` returns: the pole, its gradient, the three fields and A times each
 const _Pole = Tuple{ComplexF64, Vector{ComplexF64}, Matrix{ComplexF64}, Matrix{ComplexF64}}
 
@@ -28,6 +9,9 @@ const _Pole = Tuple{ComplexF64, Vector{ComplexF64}, Matrix{ComplexF64}, Matrix{C
 Callable objective `o(p, g) -> f`: `f = log L`, the LDOS at the frequency `Re ω̂₀` of the resonance the source
 excites ([`source_pole`](@ref)), with its gradient written into `g`. The resonance moves with the design, and the
 gradient includes that. `maximize_on_target` keeps `Re ω̂₀` on the target frequency.
+
+Returns −∞, and leaves `g` as it is, when the LDOS is not finite and positive: in a lossless cavity of Q ≳ 1e13–1e14 the pole's imaginary
+part drops below round-off, and Q and the LDOS are noise. Material loss (complex `ε_max`) caps Q ≲ Re ε / Im ε.
 
 At a random start no mode dominates and the estimate `ω̂₀` can lie anywhere. Farther than `reach` (`_reach`) from the target the
 condensed system does not hold, and the LDOS is computed on the whole grid.
@@ -73,7 +57,7 @@ function (o::ResonanceObjective)(p::AbstractVector, g::AbstractVector)
     gε = gε .+ dω .* gω̂                           # δL = ∂L/∂ω Re(δω̂₀)
     push!(o.history.value, L / c.ldos_scale)
     push!(o.history.ω₀, ω̂)
-    (isfinite(L) && L / c.ldos_scale > 0) || throw(PrecisionLimitError(L / c.ldos_scale, NaN))
+    0 < L / c.ldos_scale < Inf || return -Inf
     g .= material_vjp(c.physics, design, p, gε ./ L)::Vector{Float64}
     log(L / c.ldos_scale)
 end

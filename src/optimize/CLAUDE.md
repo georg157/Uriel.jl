@@ -17,7 +17,7 @@ tried next. Most obvious variants have already been measured; see "What did not 
   two full factorizations, so `_report` runs once, at the end.
 - `ResonanceObjective` is a pure function of `p` (invariant 4): its only state is the reused
   factorization and the history, none of which changes the result.
-- A non-finite or non-positive LDOS raises `PrecisionLimitError`. Don't clamp or hide it.
+- A non-finite or non-positive LDOS gives an objective of −∞, so the search backs off. Don't clamp it to a finite value.
 - No schedules: stages end on conditions (the leave rule
   `_leave_rule`, convergence, the budget), never on counts. Don't add
   knobs for stage counts or β steps. `optimize_binary` needs a filtered design:
@@ -26,7 +26,6 @@ tried next. Most obvious variants have already been measured; see "What did not 
   off target.
 - Held pixels keep their push against the bound (`_lbfgs_direction`): with a zero step there, the frequency correction pulls them off it and the
   search stops short of the optimum. `_multiplier` and `_onto_target` find one unknown by bisection; a fixed point iteration cycled.
-- `_evaluate` maps `PrecisionLimitError` to −∞ so the search backs off.
 - Measured negative (don't redo without a new idea): see "What did not work" in README.md.
   Earlier measurements of the CCSA/augmented-Lagrangian pipeline are at commit `946f48a`.
 - One start only. Running several and keeping the best is not an improvement of the algorithm.

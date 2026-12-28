@@ -43,7 +43,6 @@ function Elasticity2D(g::Grid{2}; ω_pml::Real, modulus, density, ν::Real = 0.3
     _cartesian(g) && _even(g) || throw(ArgumentError("Elasticity2D needs a uniform Cartesian `Grid`"))
     nx, ny = g.n
     hx, hy = g.h
-    Lx, Ly = g.L .+ 2g.dpml
     node(i, j) = i + (j - 1) * nx
     cells = Matrix{Int}(undef, 4, (nx - 1) * (ny - 1))
     cell_area = ComplexF64[]
@@ -64,20 +63,15 @@ function Elasticity2D(g::Grid{2}; ω_pml::Real, modulus, density, ν::Real = 0.3
     for j in 1:(ny - 1), i in 1:(nx - 1)
         k += 1
         cells[:, k] .= (node(i, j), node(i + 1, j), node(i + 1, j + 1), node(i, j + 1))
-        sx = 1 + im * _pml_sigma((i + 0.5) * hx, g, 1) / ω_pml
-        sy = 1 + im * _pml_sigma((j + 0.5) * hy, g, 2) / ω_pml
+        sx, sy = last(_stretched(g, 1, i + 0.5, ω_pml)), last(_stretched(g, 2, j + 0.5, ω_pml))
         Kes = [zeros(ComplexF64, 8, 8) for _ in Ds]
         for ξ in gauss_points, η in gauss_points
             # Q1 shape-function derivatives on [-1,1]², mapped to stretched physical coordinates
             dN = [(-(1 - η), -(1 - ξ)), ((1 - η), -(1 + ξ)), ((1 + η), (1 + ξ)), (-(1 + η), (1 - ξ))]
             B = zeros(ComplexF64, 3, 8)
             for a in 1:4
-                dx = dN[a][1] / 4 * 2 / hx / sx
-                dy = dN[a][2] / 4 * 2 / hy / sy
-                B[1, 2a - 1] = dx
-                B[2, 2a] = dy
-                B[3, 2a - 1] = dy
-                B[3, 2a] = dx
+                dx, dy = dN[a] ./ (2hx * sx, 2hy * sy)
+                B[:, (2a - 1):(2a)] .= [dx 0; 0 dy; dy dx]
             end
             for (Ke, D) in zip(Kes, Ds)
                 Ke .+= transpose(B) * D * B .* (sx * sy * hx * hy / 4)   # Gauss weight 1, Jacobian hx hy/4
@@ -94,29 +88,16 @@ function Elasticity2D(g::Grid{2}; ω_pml::Real, modulus, density, ν::Real = 0.3
     end
     stiffness_map = LinearMatrix(2length(g), rows, cols, coef, vals, length(Ds) * n_cells)
     average = sparse(repeat(1:n_cells; inner = 4), vec(cells), 0.25, n_cells, length(g))
-    Elasticity2D(
-        g,
-        Float64(ω_pml),
-        Float64(ν),
-        modulus,
-        density,
-        average,
-        transpose(average) * cell_area,
-        stiffness_map,
-    )
+    area = transpose(average) * cell_area
+    Elasticity2D(g, Float64(ω_pml), Float64(ν), modulus, density, average, area, stiffness_map)
 end
 
 parameter_length(p::Elasticity2D) = length(p.grid)
 system_size(p::Elasticity2D) = 2length(p.grid)
-
-stiffness(p::Elasticity2D, ε) = _assemble(p.stiffness_map, _stiffness_coefficients(p, ε))
-stiffness_vjp(p::Elasticity2D, ε, a, c) = _linear_stiffness_vjp(p, ε, a, c)
 _linear_stiffness(p::Elasticity2D) = p.stiffness_map
 _node_stiffness(p::Elasticity2D, ε) = p.average * p.modulus[1].(ε)
 _node_stiffness_vjp(p::Elasticity2D, ε, g) = (transpose(p.average) * g) .* p.modulus[2].(ε)
 _node_mass(p::Elasticity2D) = p.density
-
-mass(p::Elasticity2D, ε) = spdiagm(0 => mass_diagonal(p, ε))
 mass_matrix_is_diagonal(::Elasticity2D) = true
 mass_diagonal(p::Elasticity2D, ε) = repeat(p.area .* _mass_on_nodes(p, ε); inner = 2)
 mass_vjp(p::Elasticity2D, ε, a, c) =
@@ -125,14 +106,12 @@ mass_vjp(p::Elasticity2D, ε, a, c) =
 """
     point_force(grid, point, direction) -> Vector
 
-Unit point force for [`Elasticity2D`](@ref), at the node nearest to `point` and along the vector `direction`.
+Unit point force for [`Elasticity2D`](@ref) at `point`, along the vector `direction`. Between nodes it is shared among them, as in
+[`point_source`](@ref).
 """
 function point_force(g::Grid{2}, point, direction)
-    b = zeros(ComplexF64, 2length(g))
-    n = LinearIndices(size(g))[nearest_index(g, point)]
-    d = collect(Float64, direction) ./ norm(direction)
-    b[2n - 1], b[2n] = d
-    b
+    length(direction) == 2 || throw(DimensionMismatch("direction has $(length(direction)) components, not 2"))
+    kron(ComplexF64.(point_source(g, point)), collect(Float64, direction) ./ norm(direction))
 end
 
 _source_nodes(physics::Elasticity2D, b) = abs.(b[1:2:end]) .+ abs.(b[2:2:end])

@@ -28,6 +28,9 @@
         @test (q(ε .+ h .* δ) - q(ε .- h .* δ)) / 2h ≈ sum(vjp(P, ε, a, c) .* δ) rtol = 1e-6
     end
     b = point_force(g, center(g), (0.0, 1.0))
+    even = Grid((1.0, 1.0); resolution = 10)                     # the center lies between nodes: four share the force
+    shared = point_force(even, center(even), (0.6, 0.8))
+    @test all(iseven, size(even)) && count(!iszero, shared) == 8 && sum(shared) ≈ 1.4
     L, gL, _ = ldos_gradient(P, ε, ωm, b)
     @test L > 0                                          # a force does work on the medium
     @test check_gradient(e -> ldos(P, e, ωm, b), gL, ε; rng)

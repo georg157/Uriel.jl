@@ -73,34 +73,30 @@ function _reduced_linear_stiffness(L::LinearMatrix, P; also = spzeros(size(P, 2)
     LinearMatrix(size(P, 2), rows, cols, coef, vals, size(Φ, 2); also)
 end
 
-parameter_length(p::SymmetryReduced) = parameter_length(p.full)
 system_size(p::SymmetryReduced) = size(p.P, 2)
-fixed_stiffness(p::SymmetryReduced) = fixed_stiffness(p.full)
-_has_static_fields(p::SymmetryReduced) = _has_static_fields(p.full)
 stiffness(p::SymmetryReduced, ε) =
     p.stiffness_map === nothing ? p.K : _assemble(p.stiffness_map, _stiffness_coefficients(p, ε))
 _linear_stiffness(p::SymmetryReduced) = p.stiffness_map
-_stiffness_coefficients(p::SymmetryReduced, ε) = _stiffness_coefficients(p.full, ε)
-_coefficients_vjp(p::SymmetryReduced, ε, gθ) = _coefficients_vjp(p.full, ε, gθ)
-mass(p::SymmetryReduced, ε) =
-    p.mass === nothing ? spdiagm(0 => mass_diagonal(p, ε)) : _assemble(p.mass, _mass_coefficients(p, ε))
 _linear_mass(p::SymmetryReduced) = p.mass
-_mass_coefficients(p::SymmetryReduced, ε) = _mass_coefficients(p.full, ε)
-_mass_coefficients_vjp(p::SymmetryReduced, ε, g) = _mass_coefficients_vjp(p.full, ε, g)
-mass_diagonal(p::SymmetryReduced, ε) = transpose(p.P2) * mass_diagonal(p.full, ε)
 mass_matrix_is_diagonal(p::SymmetryReduced) = p.mass === nothing
-stiffness_vjp(p::SymmetryReduced, ε, a, c) =
-    fixed_stiffness(p) ? zeros(ComplexF64, length(ε)) : _linear_stiffness_vjp(p, ε, a, c)
-# a diagonal mass enters aᵀMc only through a .* c, and (Pa) .* (Pc) = P²(a .* c)
-mass_vjp(p::SymmetryReduced, ε, a, c) =
-    p.mass === nothing ? _mass_vjp_product(p, ε, a .* c) : _bilinear_vjp(p, ε, ((0, 1, a, c),))
-
+mass_diagonal(p::SymmetryReduced, ε) = transpose(p.P2) * mass_diagonal(p.full, ε)
+# a diagonal mass enters aᵀMc only through s = a .* c, and (Pa) .* (Pc) = P²(a .* c)
 _mass_vjp_product(p::SymmetryReduced, ε, s) = _mass_vjp_product(p.full, ε, p.P2 * s)
-
-_wave_speed_constant(p::SymmetryReduced) = _wave_speed_constant(p.full)
+# the material is that of the full grid
+for f in (
+    :parameter_length,
+    :fixed_stiffness,
+    :_has_static_fields,
+    :_stiffness_coefficients,
+    :_coefficients_vjp,
+    :_mass_coefficients,
+    :_mass_coefficients_vjp,
+    :_wave_speed_constant,
+    :_source_nodes,
+)
+    @eval $f(p::SymmetryReduced, a...) = $f(p.full, a...)
+end
 _mass_map(p::SymmetryReduced) = (B = _mass_map(p.full); B === nothing ? nothing : transpose(p.P2) * B)
-
-# symmetric vectors: full grid <-> reduced
 
 """
     expand_field(prob, x) -> vector over all grid nodes
@@ -115,5 +111,3 @@ function _reduce_symmetric(p::SymmetryReduced, x)
     xr = (transpose(p.P) * x) ./ p.multiplicity
     norm(p.P * xr - x) <= 1e-12 * norm(x) ? xr : nothing
 end
-
-_source_nodes(physics::SymmetryReduced, b) = _source_nodes(physics.full, b)

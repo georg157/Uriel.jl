@@ -26,11 +26,22 @@ eigenvectors and a single adjoint solve per objective suffices.
 """
 abstract type AbstractResonanceProblem end
 
-function stiffness end
-function mass end
-function stiffness_vjp end
-function mass_vjp end
 function parameter_length end
+
+# With a map K(θ) or M(θ) (linear_matrix.jl), a fixed K or a diagonal M, the rest follows
+stiffness(p::AbstractResonanceProblem, ε) = _assemble(_linear_stiffness(p), _stiffness_coefficients(p, ε))
+function stiffness_vjp(p::AbstractResonanceProblem, ε, a, c)
+    fixed_stiffness(p) && return zeros(ComplexF64, length(ε))
+    L = _linear_stiffness(p)
+    _coefficients_vjp(p, ε, transpose(L.Φ) * (a[L.I] .* c[L.J]))
+end
+mass(p::AbstractResonanceProblem, ε) =
+    mass_matrix_is_diagonal(p) ? spdiagm(0 => mass_diagonal(p, ε)) :
+    _assemble(_linear_mass(p), _mass_coefficients(p, ε))
+function mass_vjp(p::AbstractResonanceProblem, ε, a, c)
+    L = _linear_mass(p)
+    _mass_coefficients_vjp(p, ε, transpose(L.Φ) * (a[L.I] .* c[L.J]))
+end
 
 """
     system_size(prob) -> Int

@@ -7,7 +7,7 @@ module Waves
 using LinearAlgebra, SparseArrays
 using ..Grids:
     Grid,
-    nearest_index,
+    point_source,
     _axis_pairs,
     _cartesian,
     _cell_width,
@@ -23,6 +23,8 @@ using ..Grids:
     _points,
     _neighbor,
     _rings,
+    _shares,
+    _spread,
     _coordinate_steps
 
 include("interface.jl")

@@ -35,9 +35,6 @@ _assemble(L::LinearMatrix, θ) =
 _linear_stiffness(::AbstractResonanceProblem) = nothing
 # _stiffness_coefficients(prob, ε) -> θ and _coefficients_vjp(prob, ε, ∂/∂θ) -> ∂/∂ε, with a default below
 
-_linear_stiffness_vjp(p, ε, a, c) =
-    (L = _linear_stiffness(p); _coefficients_vjp(p, ε, transpose(L.Φ) * (a[L.I] .* c[L.J])))
-
 # A physics whose K is fixed and whose M(ε) = Σ_f θ_f(ε) M_f is not diagonal implements these three. K is then
 # stored on the pattern of M's map, so A = K − ω²M is one mat-vec into a fixed pattern.
 _linear_mass(::AbstractResonanceProblem) = nothing

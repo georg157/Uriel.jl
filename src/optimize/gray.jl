@@ -24,15 +24,10 @@ function optimize_gray(
     _report(c, r.p, r.history, r.code, r.used, r.pole)
 end
 
-# The design `p` evaluated for the search. −∞ past double-precision Q, where the value is unresolvable: the search then backs off.
+# The design `p` evaluated for the search, which backs off from an f of −∞
 function _evaluate(o::ResonanceObjective, p)
     g = zeros(length(p))
-    f = try
-        o(p, g)::Float64
-    catch e
-        e isa PrecisionLimitError || rethrow()
-        -Inf
-    end
+    f = o(p, g)::Float64
     _Trial(p, f, o.pole, o.problem.ω, g, o.detuning_gradient)
 end
 

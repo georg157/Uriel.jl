@@ -59,7 +59,6 @@ function ScalarWave(g::Grid{N}; ω_pml::Real, coefficient, mass, correct_wave_sp
 end
 
 parameter_length(p::ScalarWave) = length(p.grid)
-system_size(p::ScalarWave) = length(p.grid)
 _wave_speed_constant(p::ScalarWave) = p.wave_speed_constant
 _linear_stiffness(p::ScalarWave) = p.stiffness_map
 _node_stiffness(p::ScalarWave, ε) =
@@ -67,9 +66,6 @@ _node_stiffness(p::ScalarWave, ε) =
 _node_stiffness_vjp(p::ScalarWave, ε, g) =
     (transpose(p.average) * g) .* (p.coefficient[2].(ε) .+ p.wave_speed_constant .* p.mass_function[2].(ε))
 _node_mass(p::ScalarWave) = p.mass_function
-stiffness(p::ScalarWave, ε) = _assemble(p.stiffness_map, _stiffness_coefficients(p, ε))
-stiffness_vjp(p::ScalarWave, ε, a, c) = _linear_stiffness_vjp(p, ε, a, c)
-mass(p::ScalarWave, ε) = spdiagm(0 => mass_diagonal(p, ε))
 mass_matrix_is_diagonal(::ScalarWave) = true
 mass_diagonal(p::ScalarWave, ε) = _mass_on_nodes(p, ε)
 mass_vjp(p::ScalarWave, ε, a, c) = _mass_on_nodes_vjp(p, ε, a .* c)

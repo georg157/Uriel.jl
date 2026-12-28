@@ -4,14 +4,19 @@
 # −∇² = −V⁻¹ Σₐ ∂ₐ (V/sₐ²) ∂ₐ. For the unknown √V u this is Σₐ GₐᵀGₐ with Gₐ = √(V/sₐ²) ∂ₐ V^{-1/2}: complex symmetric, and the
 # mass stays diag(ε). The PML does the same with complex lengths, so s and V are taken at the stretched coordinates.
 
-# σ(ξ) = σ₀ ξ² over a layer of depth d, with σ₀ chosen so that the round-trip power
+# The stretch 1 + iσ/ω_pml with σ(ξ) = σ₀ ξ² over a layer of depth d, and σ₀ such that the round-trip power
 # reflection at normal incidence is R:  exp(-4 ∫σ/c) = R  ⇒  σ₀ = -3 ln R / (4 d³).
 # In coordinates with steps of length s at the edge, d is the depth in the coordinate and the integral has one more s = dpml/d.
 pml_strength(g::Grid, axis) = -3log(g.Rpml) / (4 * g.pml[axis]^2 * g.dpml)
 
-function _pml_sigma(ξ, g::Grid, axis)
-    d, σ₀, Ltot = g.pml[axis], pml_strength(g, axis), g.L[axis] + 2g.pml[axis]
-    ξ < d ? σ₀ * (d - ξ)^2 : ξ > Ltot - d ? σ₀ * (ξ - (Ltot - d))^2 : 0.0
+# The coordinate x of axis `axis` stretched by the PML, and the stretch dx̃/dx. `i` counts nodes: i + ½ is the link after node i.
+function _stretched(g::Grid, axis::Integer, i, ω_pml)
+    both_ends = g.edges[axis] === :pml
+    x = both_ends ? _from_wall(g, axis, i) - g.pml[axis] : (i - 0.5) * g.h[axis]
+    g.edges[axis] === :periodic && return complex(x), 1.0 + 0im
+    depth = max(x - g.L[axis], 0.0) + (both_ends ? min(x, 0.0) : 0.0)      # negative on the near side
+    σ₀ = pml_strength(g, axis)
+    x + im * σ₀ * depth^3 / 3ω_pml, 1 + im * σ₀ * depth^2 / ω_pml
 end
 
 # Difference along one axis, links × nodes. Where the spacing is uneven the unknown is √w u, with w the width of a node's cell, so
@@ -23,58 +28,14 @@ function _difference(g::Grid, axis::Integer)
 end
 
 """
-    second_derivative(grid, axis, ω_pml) -> SparseMatrixCSC{ComplexF64}
-
-PML-stretched, symmetrized −∂²/∂x² along one axis with Dirichlet walls:
-`S^{1/2} Dᵀ S′ D S^{1/2}`, where S = 1/(1 + iσ/ω_pml) is evaluated on nodes and S′ on
-the staggered half-nodes. The similarity transform with S^{1/2} makes it complex
-symmetric (the field is rescaled by S^{-1/2}, which equals 1 outside the PML).
-"""
-function second_derivative(g::Grid, axis::Integer, ω_pml::Real)
-    n = g.n[axis]
-    D = _difference(g, axis)
-    s(ξ) = inv(1 + im * _pml_sigma(ξ, g, axis) / ω_pml)
-    x = _from_wall(g, axis, 1:n)
-    x′ = _from_wall(g, axis, (0:n) .+ 0.5)
-    sqrtS = spdiagm(sqrt.(s.(x)))
-    S′ = spdiagm(s.(x′))
-    sqrtS * (transpose(D) * S′ * D) * sqrtS
-end
-
-# Σ_axes I ⊗ … ⊗ D_axis ⊗ … ⊗ I with x fastest (the last Kronecker factor), any dimension
-function _axis_sum(g::Grid{N}, op) where {N}
-    Is = [sparse(1.0I, n, n) for n in g.n]
-    sum(1:N) do axis
-        factors = [a == axis ? op(axis) : Is[a] for a in N:-1:1]
-        reduce(kron, factors)
-    end
-end
-
-"""
     laplacian(grid, ω_pml) -> SparseMatrixCSC{ComplexF64}
 
 Discrete −∇² with PMLs on all sides (complex symmetric), acting on `vec` of an array of
 `size(grid)` (x fastest).
 """
 function laplacian(g::Grid, ω_pml::Real)
-    _cartesian(g) && return _axis_sum(g, axis -> second_derivative(g, axis, ω_pml))
     G, _ = _gradient_and_average(g, ω_pml)
     sparse(transpose(G)) * G
-end
-
-# The coordinate x of axis `axis` stretched by the PML, and the stretch dx̃/dx. `i` counts nodes: i + ½ is the link after node i.
-function _stretched(g::Grid, axis::Integer, i, ω_pml)
-    h = g.h[axis]
-    g.edges[axis] === :periodic && return complex((i - 0.5) * h), 1.0 + 0im
-    if g.edges[axis] === :pml
-        ξ = _from_wall(g, axis, i)
-        d, far = g.pml[axis], g.L[axis] + g.pml[axis]
-        depth = ξ < d ? ξ - d : ξ > far ? ξ - far : 0.0                # negative on the near side
-        return ξ - d + im * pml_strength(g, axis) * depth^3 / 3ω_pml, 1 + im * _pml_sigma(ξ, g, axis) / ω_pml
-    end
-    r = (i - 0.5) * h
-    depth, σ₀ = max(r - g.L[axis], 0), pml_strength(g, axis)
-    r + im * σ₀ * depth^3 / 3ω_pml, 1 + im * σ₀ * depth^2 / ω_pml
 end
 
 # Symmetrized PML first difference along one axis: G = S′^{1/2} D S^{1/2} (links × nodes), so
@@ -138,6 +99,9 @@ function _join_across(G, g::Grid, axis, widths, nodes)
     G
 end
 
+# `op` along one axis and the identity along the others, x fastest (the last Kronecker factor). `n`: the points along each axis
+_along(op, axis, n) = reduce(kron, [a == axis ? op : sparse(1.0I, n[a], n[a]) for a in length(n):-1:1])
+
 # The gradient on the links of every axis (x fastest in every block), so that GᵀG = −∇², and the link ← node average
 function _gradient_and_average(g::Grid{N}, ω_pml) where {N}
     _cartesian(g) || _check_pml(g, ω_pml)
@@ -146,9 +110,7 @@ function _gradient_and_average(g::Grid{N}, ω_pml) where {N}
         _cartesian(g) ? nothing : spdiagm([1 / sqrt(prod(at(i...))) for i in Iterators.product(Base.OneTo.(g.n)...)][:])
     blocks = map(1:N) do axis
         G1, a1 = _first_difference(g, axis, ω_pml)
-        Is = [sparse(1.0I, n, n) for n in g.n]
-        G = reduce(kron, [a == axis ? G1 : Is[a] for a in N:-1:1])
-        average = reduce(kron, [a == axis ? sparse(a1) : Is[a] for a in N:-1:1])
+        G, average = _along(G1, axis, g.n), _along(a1, axis, g.n)
         if nodes !== nothing
             first_link = g.edges[axis] === :periodic ? 1.5 : 0.5
             along(a) = a == axis ? first_link .+ (0:(_n_links(g, a) - 1)) : 1:g.n[a]
