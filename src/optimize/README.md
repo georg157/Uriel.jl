@@ -97,16 +97,16 @@ at exactly ω (ratio new / old, geometric mean, 95 % interval) at 3000 pole solv
 
 | problem | starts | LDOS ratio |
 |:---|---:|---:|
-| 1D, 3 λ, ε = 6 | 16 | 1.04 (0.87–1.24) |
-| 2D E_z, 1.6 λ, ε = 9 | 16 | 0.53 (0.35–0.81) |
-| 2D H_z, 1.6 λ, ε = 9 | 16 | 2.03 (1.32–3.25) |
-| 2D E_z, source off center | 16 | 0.98 (0.75–1.23) |
-| 3D Maxwell, cylindrical grid, ε = 9 | 16 | 2.89 (1.51–5.67) |
-| 3D Maxwell, full grid, 0.8 λ, ε = 12 | 12 | 1.75 (0.94–3.40) |
-| all, each problem with equal weight | 92 | 1.33 (1.10–1.62) |
+| 1D, 3 λ, ε = 6 | 16 | 1.18 (1.02–1.37) |
+| 2D E_z, 1.6 λ, ε = 9 | 16 | 0.52 (0.36–0.79) |
+| 2D H_z, 1.6 λ, ε = 9 | 16 | 1.77 (1.06–3.01) |
+| 2D E_z, source off center | 16 | 1.17 (0.96–1.41) |
+| 3D Maxwell, cylindrical grid, ε = 9 | 16 | 3.24 (1.89–5.65) |
+| 3D Maxwell, full grid, 0.8 λ, ε = 12 | 12 | 1.72 (0.94–3.15) |
+| all, each problem with equal weight | 92 | 1.39 (1.16–1.67) |
 
 The new version starts at β = 1, 0.5.1 at its recommended 8. Every run ended with the target within the half-width, 77 of 92 within 1 % of it. The largest
-detuning was 0.45 half-widths, which costs 17 % of the LDOS at ω. Filter radius 0.06 λ in 1D, 0.12 λ in 2D and on the
+detuning was 0.12 half-widths, which costs 1.4 % of the LDOS at ω. Filter radius 0.06 λ in 1D, 0.12 λ in 2D and on the
 cylindrical grid, 0.15 λ in full 3D.
 
 The E_z loss comes from starting at β = 1, not from the objective or the search. After that first stage the designs from different starts resemble

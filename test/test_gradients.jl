@@ -55,6 +55,12 @@ end
             @test check_gradient(f, gp, p; rng, h = 1e-7, rtol = 1e-4)
         end
     end
+    # the slope of a pixel is the same on both sides of the distance |d| = R where an interface leaves it
+    for β in (4.0, 64.0, Inf), side in (-1, 1)
+        P, R, s = SubpixelProjection(β), 0.03, 0.4
+        slope(r) = collect(Uriel.Design._project(P, 0.5 + side * s * R * r, s^2, R)[2:3])
+        @test slope(1 - 1e-7) ≈ slope(1 + 1e-7) atol = 1e-4
+    end
     # symmetry-reduced variables (with filter + subpixel, the hardest combination)
     gs = Grid((1.6, 1.6); resolution = 10)
     for sym in ((:mirror_x,), (:mirror_x, :mirror_y), (:c4,))

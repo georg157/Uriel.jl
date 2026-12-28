@@ -16,8 +16,8 @@ SubpixelProjection(β; η = 0.5, radius_factor = 0.55) = SubpixelProjection(β, 
 # The density is the mean of a(ρ) = ρ
 _project(P::SubpixelProjection, x̃, h2, R) = first(_mean_and_excess(P, x̃, h2, R, identity, one))
 
-# Within reach of the interface the pixel mixes a(ρ) of the filtered density at its two ends, x̃ ± |∇ρ̃|R, the end across the
-# interface measured from η, by fill factor F. Returns the mean ⟨a⟩ and its excess over the harmonic mean, (⟨a⟩ − 1/⟨1/a⟩)/|∇ρ̃|²,
+# Within reach of the interface the pixel mixes a(ρ) of the filtered density on its two sides, x̃ − |∇ρ̃|RF and x̃ + |∇ρ̃|R(1 − F), by fill
+# factor F. At |d| = R the side that is left is the center x̃ itself, so the slope is continuous there at every β. Returns the mean ⟨a⟩ and its excess over the harmonic mean, (⟨a⟩ − 1/⟨1/a⟩)/|∇ρ̃|²,
 # each with its derivatives in x̃ and h2; a′ is the slope of a
 function _mean_and_excess(P::SubpixelProjection, x̃, h2, R, a, a′)
     β, η = P.β, P.η
@@ -30,13 +30,17 @@ function _mean_and_excess(P::SubpixelProjection, x̃, h2, R, a, a′)
     end
     r = d / R
     F, dF = 0.5 - 15 / 16 * r + 5 / 8 * r^3 - 3 / 16 * r^5, -15 / 16 * (1 - r^2)^2 / R
-    lo, hi = max(x̃, η) - s * R, min(x̃, η) + s * R
+    lo, hi = x̃ - s * R * F, x̃ + s * R * (1 - F)
     ρlo, ρhi = threshold(lo, β, η), threshold(hi, β, η)
     alo, ahi, jump = a(ρlo), a(ρhi), a(ρhi) - a(ρlo)
     slo, shi = a′(ρlo) * _threshold′(lo, β, η), a′(ρhi) * _threshold′(hi, β, η)
     # from the partial derivatives in F, alo and ahi to those in x̃ and h2
-    chain(∂F, ∂lo, ∂hi) =
-        (-∂F * dF / s + (x̃ < η ? ∂hi * shi : ∂lo * slo), (-∂F * dF * d / s + R * (∂hi * shi - ∂lo * slo)) / 2s)
+    function chain(∂F, ∂lo, ∂hi)
+        tlo, thi = ∂lo * slo, ∂hi * shi
+        ∂x̃ = -∂F * dF / s + (1 + R * dF) * (tlo + thi)
+        ∂s = -∂F * dF * d / s + R * (dF * d - F) * tlo + R * (dF * d + 1 - F) * thi
+        ∂x̃, ∂s / 2s
+    end
     H = (1 - F) * ahi + F * alo
     excess = F * (1 - F) * jump^2 / H
     ex, eh = chain(

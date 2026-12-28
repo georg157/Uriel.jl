@@ -8,8 +8,10 @@ Versions follow [semantic versioning](https://semver.org): before 1.0, a new min
   target frequency. The averaged LDOS and the separate return to the target after each step are gone. `optimize_binary` doubles the projection
   sharpness β each time progress slows, from the β of the design to ∞. **Change `TanhProjection(8)` to `TanhProjection(1)` in scripts that call
   `optimize_binary`**: from 8 the LDOS is about that of 0.5.1. To continue from an earlier result, use `TanhProjection(Inf)`, which keeps the design
-  binary. Calls and results look the same; the designs differ. At the default 3000 solves, from β = 1, the LDOS is about 1.3 times higher over six
-  problems: about 2 times for H_z and in 3D, but half for E_z with a centered source.
+  binary. Calls and results look the same; the designs differ. At the default 3000 solves, from β = 1, the LDOS is about 1.4 times higher over six
+  problems: 1.7 to 3.2 times for H_z and in 3D, but half for E_z with a centered source.
+- Fixed: at finite β, the subpixel-smoothed projection had a jump in its slope where an interface leaves a pixel's smoothing radius, which misled the
+  optimizer in the gray stages of `optimize_binary`. It now uses the published formula. Binary designs (β = ∞) are unchanged.
 
 ## 0.5.1
 

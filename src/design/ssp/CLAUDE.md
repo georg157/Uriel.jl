@@ -24,4 +24,4 @@ Subpixel-smoothed projection: what keeps an exactly binary design differentiable
 
 ## Common changes
 - **Different smoothing:** keep the fill factor monotone with zero slope at `|d| = R`, or the objective
-  gets kinks that stop L-BFGS.
+  gets kinks that stop L-BFGS. The two densities that are mixed must also reach ρ̃ itself there (`x̃ − |∇ρ̃|RF`, not `x̃ − |∇ρ̃|R`).
