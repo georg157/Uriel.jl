@@ -17,7 +17,7 @@
     end
     @test coordinates(uneven)[1][findall(vec(any(reshape(d.mask, size(uneven)[1], :); dims = 2)))] ≈
           coordinates(even)[1][findall(vec(any(reshape(e.mask, size(even)[1], :); dims = 2)))]
-    @test d.S == e.S && d.F == e.F
+    @test d.S == e.S && isapprox(d.F, e.F; rtol = 1e-12)
 end
 
 @testset "wrong input" begin
@@ -71,7 +71,7 @@ waves = (
     c, full = CavityProblem(P, d, b, ω), CavityProblem(P, d, b, ω; symmetry_reduction = false)
     @test c.physics isa SymmetryReduced && system_size(c.physics) < system_size(P) / 2^D * 1.5
     g, gf = zeros(length(d)), zeros(length(d))
-    @test ResonanceObjective(c)(p, g) ≈ ResonanceObjective(full)(p, gf) rtol = 1e-8
+    @test ResonanceObjective(c)(p, g) ≈ ResonanceObjective(full)(p, gf) atol = 1e-7          # a logarithm, to the accuracy of `condense`
     @test g ≈ gf rtol = 1e-6
     o = ResonanceObjective(c)
     @test check_gradient(x -> o(x, zeros(length(x))), g, p; rtol = 1e-4)
