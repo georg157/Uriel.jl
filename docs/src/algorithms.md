@@ -128,6 +128,8 @@ It first moves the resonance of the starting design onto the target by Newton's 
 2. **Correction**: the end of the step is moved to the nearest point of the box where the linear model of ``δ`` is zero, a problem with one unknown.
 3. **Acceptance**: the step is halved until ``-f + ν|δ|`` falls enough, with ``ν = 2|μ|``. This only sets the length of the step: the objective is ``f`` alone.
 
+Of the designs on target, ``|δ| ≤ Γ``, the one with the highest LDOS at ``ω`` itself is returned: ``f - \log(1 + (δ/Γ)^2)``, with ``Γ = -\operatorname{Im} \hat ω_0``.
+
 - **Assumes** smooth ``f`` and ``δ``. A switch of the dominant pole violates this; the memory is cleared after a failed step.
 - **Parameters**: 10 correction pairs.
 - **Fails** when no pixel that is free to move shifts the resonance: the target is then approached as far as the bounds allow.

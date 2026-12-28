@@ -26,7 +26,7 @@ Summary:
 The design is `p ∈ [0,1]ⁿ`. A *stage* is one run of `maximize_on_target`: it maximizes `f(p) = log L(p)`, the log-LDOS at the resonance
 (`ResonanceObjective`), subject to `δ(p) = Re ω̂₀ − ω = 0`. `optimize_binary` repeats passes of stages at a rising
 projection sharpness and a binary stage (exact step projection). Both functions keep the best design under
-the score `(on target, f)`. Here "on target" means `|δ| ≤ Γ`, with `Γ = −Im ω̂₀`. The score is ordered
+the score `(on target, s)`, where `s = f − log(1 + (δ/Γ)²)` is the log-LDOS at `ω` itself. Here "on target" means `|δ| ≤ Γ`, with `Γ = −Im ω̂₀`. The score is ordered
 lexicographically: any design on target beats any design off target. The budget `B` (`maxeval`) counts pole
 solves, each one factorization.
 
@@ -53,7 +53,7 @@ binary designs of `optimize_binary`. Hence no design becomes the best twice.*
 order `≺` (transitive and irreflexive), then `sᵢ ≺ sⱼ` for all `i < j`. By induction on `j`,
 irreflexivity then gives `sᵢ ≠ sⱼ`. If two designs `dᵢ = dⱼ` had `i < j`, their scores would be
 equal, which is impossible. In both parts a design replaces the best only when its score is strictly higher, and the lexicographic order on
-`(on target, f)` is a strict order (Lean: `lexLt_trans`, `lexLt_irrefl`).
+`(on target, s)` is a strict order (Lean: `lexLt_trans`, `lexLt_irrefl`).
 
 Lean: `chain`, `no_revisit`, `best_designs_distinct`. ∎
 
@@ -65,8 +65,8 @@ never back to an earlier design.
 
 ## Theorem 3 (finitely many large gains)
 
-*Let `f₀ < f₁ < …` be the objective of the successive best designs on target in one run. If `f` is bounded above by `U`, then for every `ε > 0` at most
-`(U − f₀)/ε` of them improve `f` by `ε` or more, however long the run.*
+*Let `f₀ < f₁ < …` be the log-LDOS at `ω` of the successive best designs on target in one run. If it is bounded above by `U`, then for every `ε > 0` at most
+`(U − f₀)/ε` of them improve it by `ε` or more, however long the run.*
 
 **Proof.** The gains `dₖ = fₖ₊₁ − fₖ ≥ 0` telescope: `fₙ = f₀ + d₀ + … + dₙ₋₁`, and `fₙ ≤ U`, so the sum of
 all gains is at most `U − f₀`. Each gain of at least `ε` adds at least `ε` to this sum.
@@ -74,8 +74,7 @@ all gains is at most `U − f₀`. Each gain of at least `ε` adds at least `ε`
 
 **The bound `U` is an assumption.** In double precision one always exists, because a non-finite LDOS is rejected, so
 `f < 710`, the logarithm of the largest number. That is far too large to be useful. `ldos_bound` gives a physical bound, but for
-`ScalarHelmholtz` only and at one fixed frequency. `f` is the LDOS at the resonance, so the bound applies to `f` where the resonance is exactly on
-target. For a lossless material at a single frequency there is no finite physical bound.
+`ScalarHelmholtz` only and at one fixed frequency. That frequency can be `ω`, so the bound applies. For a lossless material at a single frequency there is no finite physical bound.
 
 Lean: `telescope`, `finitely_many_large_steps`. They are stated for any ordered additive group, which includes ℝ.
 Round-off in the computed gains is not modelled.

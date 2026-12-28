@@ -15,6 +15,9 @@ _Trial(p, f, pole, ω, gf, gδ) = _Trial(p, f, pole, real(pole) - ω, gf, gδ, i
 # Whether the target lies within the resonance's half-width, |δ| ≤ Γ
 _on_target(x::_Trial) = abs(x.δ) <= -imag(x.pole)
 
+# What the best design is chosen by: on target first, then log LDOS at the target itself, on a Lorentzian of half-width Γ with the peak `f`
+_score(x::_Trial) = (_on_target(x), x.f - log1p((x.δ / imag(x.pole))^2))
+
 # The zero of a function that never increases, by bisection from `x`. If it has none, a point as close to it as |x| ≤ 10¹³ allows.
 function _zero_of_decreasing(φ, x)
     a, b, h = x, x, abs(x) + 1
@@ -98,7 +101,7 @@ Each step is a sequential quadratic programming step (Nocedal & Wright, *Numeric
 * **Stops**: `leave(best LDOS, evaluations, x)` returns true (`:LEFT`), the budget (`:MAXEVAL_REACHED`), a zero slope (`:SUCCESS`), or a
   step that fails twice in a row, the second time from a cleared memory (`:STALLED`).
 
-Returns the best design on target, or if there is none the last one.
+Returns the design on target with the highest LDOS at the target itself, or if there is none on target the last one.
 """
 function maximize_on_target(evaluate, p0::Vector{Float64}; maxeval::Int, used, stay::Bool = false, leave)
     more() = (used()::Int) < maxeval
@@ -138,7 +141,7 @@ function maximize_on_target(evaluate, p0::Vector{Float64}; maxeval::Int, used, s
         end
         x = y
         highest = max(highest, x.f)
-        (_on_target(x), x.f) > (_on_target(best), best.f) && (best = x)
+        _score(x) > _score(best) && (best = x)
         (leave(exp(highest), used(), x)::Bool) && (code = :LEFT; break)
     end
     _on_target(best) ? best : x, code

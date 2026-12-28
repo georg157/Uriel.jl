@@ -86,25 +86,27 @@ quadratic programming (Nocedal & Wright, *Numerical Optimization*, ch. 18), the 
 2. the end of the step moved to the nearest point of the box where the linear model of δ is zero;
 3. halved until −f + ν|δ|, with ν = 2|μ|, falls enough. This only sets the length of the step: the objective is f alone.
 
+Of the designs on target (|δ| ≤ Γ), the one with the highest LDOS at ω itself is returned: f − log(1 + (δ/Γ)²).
+
 **Binary designs** ([`optimize_binary`](binary.jl)). The search runs at a rising projection sharpness β, from the one given in the design to ∞ (binary,
 subpixel-smoothed). Each stage begins by moving the resonance back onto the target and ends when progress slows. Then β doubles. Above β = 1000 the next
 step is β = ∞, and the binary design gets the rest of the budget, at least 10 solves.
 
 **Compared with version 0.5.1**, which maximized an averaged LDOS, returned to the target after every step and cycled between gray and binary. LDOS
-ratio (new / old, geometric mean, 95 % interval) at 3000 pole solves, from equal random starts that played no part in choosing the method:
+at exactly ω (ratio new / old, geometric mean, 95 % interval) at 3000 pole solves, from equal random starts that played no part in choosing the method:
 
-| problem | starts | LDOS at the resonance | LDOS at exactly ω |
-|:---|---:|---:|---:|
-| 1D, 3 λ, ε = 6 | 16 | 1.10 (0.89–1.34) | 0.93 (0.75–1.16) |
-| 2D E_z, 1.6 λ, ε = 9 | 16 | 0.51 (0.33–0.77) | 0.51 (0.34–0.78) |
-| 2D H_z, 1.6 λ, ε = 9 | 16 | 1.92 (1.27–3.08) | 1.68 (1.09–2.69) |
-| 2D E_z, source off center | 16 | 0.99 (0.75–1.24) | 0.99 (0.75–1.24) |
-| 3D Maxwell, cylindrical grid, ε = 9 | 16 | 2.70 (1.40–5.13) | 2.68 (1.42–5.26) |
-| 3D Maxwell, full grid, 0.8 λ, ε = 12 | 12 | 1.91 (1.12–3.68) | 1.82 (1.10–3.40) |
-| all | 92 | 1.33 (1.11–1.60) | 1.25 (1.05–1.50) |
+| problem | starts | LDOS ratio |
+|:---|---:|---:|
+| 1D, 3 λ, ε = 6 | 16 | 1.04 (0.87–1.24) |
+| 2D E_z, 1.6 λ, ε = 9 | 16 | 0.53 (0.35–0.81) |
+| 2D H_z, 1.6 λ, ε = 9 | 16 | 2.03 (1.32–3.25) |
+| 2D E_z, source off center | 16 | 0.98 (0.75–1.23) |
+| 3D Maxwell, cylindrical grid, ε = 9 | 16 | 2.89 (1.51–5.67) |
+| 3D Maxwell, full grid, 0.8 λ, ε = 12 | 12 | 1.75 (0.94–3.40) |
+| all, each problem with equal weight | 92 | 1.33 (1.10–1.62) |
 
-The new version starts at β = 1, 0.5.1 at its recommended 8. Every run ended with the target within the half-width, most within 1 % of it. In 12 of 92 the detuning was more than 0.3
-half-widths, which costs up to half the LDOS at ω; version 0.5.1 stayed within 0.03. Filter radius 0.06 λ in 1D, 0.12 λ in 2D and on the
+The new version starts at β = 1, 0.5.1 at its recommended 8. Every run ended with the target within the half-width, 77 of 92 within 1 % of it. The largest
+detuning was 0.45 half-widths, which costs 17 % of the LDOS at ω. Filter radius 0.06 λ in 1D, 0.12 λ in 2D and on the
 cylindrical grid, 0.15 λ in full 3D.
 
 The E_z loss comes from starting at β = 1, not from the objective or the search. After that first stage the designs from different starts resemble
@@ -160,6 +162,8 @@ high Q that depends on gray material and tolerates almost no sharpening (at Q = 
 - Choosing the mode from an eigensolve in every step instead of the Padé estimate: 0.68–0.82×, and five times slower.
 - Evaluating the LDOS at most Γₜ/8 from ω instead of on the whole grid: the same within the noise (0.95×, 0.79–1.18, at 1000 solves), and it is not the LDOS
   at the resonance.
+- Returning the design with the highest LDOS at its own resonance instead of at ω: 0.96× at 1000 solves, and in 20 of 160 runs more than 8 % of the LDOS lost
+  to detuning, against 3.
 - Accepting a step when the LDOS at ω itself goes up, instead of by the penalty: 0.83× at 1000 solves. The penalty accepts steps that lower that
   LDOS (a quarter of them), and the freedom helps.
 - Averaging the LDOS over a frequency window as wide as the detuning, as version 0.5.1 did: 1.00× in that version.

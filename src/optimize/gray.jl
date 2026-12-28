@@ -39,7 +39,7 @@ end
 # Whether the source's pole ω̂₀ is a resonance of the structure: it outlives one light transit of the design region, 0 < −Im ω̂₀ < Γ_t.
 _resonant(o::ResonanceObjective, x::_Trial) = 0 < -imag(x.pole) < o.Γt
 
-# One run of the search at the problem's own projection: (best p, its f = log L and pole ω̂₀, history, code, pole solves used,
+# One run of the search at the problem's own projection: (best p, its score and pole ω̂₀, history, code, pole solves used,
 # last factorization). Binary designs must stay on target at every step.
 function _stage(@nospecialize(c::CavityProblem), p0, @nospecialize(leave); maxeval, verbose, factorization = nothing)
     o = ResonanceObjective(c; factorization)
@@ -53,7 +53,7 @@ function _stage(@nospecialize(c::CavityProblem), p0, @nospecialize(leave); maxev
         leave = (L, n, x) -> leave(L, n, _resonant(o, x)),
     )
     verbose && println("β = $β: $(o.factorizations) pole solves, $code, L = $(exp(x.f)), ω̂ = $(x.pole)")
-    (; x.p, x.f, x.pole, o.history, code, used = o.factorizations, o.factorization)
+    (; x.p, score = _score(x), x.pole, o.history, code, used = o.factorizations, o.factorization)
 end
 
 _sharpness(P::AbstractProjection) = P.β

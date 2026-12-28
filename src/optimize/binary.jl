@@ -78,11 +78,10 @@ function optimize_binary(
         end
         stage(binary, p, never)
     end
-    score(r) = (abs(real(r.pole) - c.ω) <= -imag(r.pole), r.f)
     best = pass(p0)
     while used[] < ramp
         r = pass(best.p)
-        score(r) > score(best) || break
+        r.score > best.score || break
         best = r
     end
     code = used[] >= maxeval ? :MAXEVAL_REACHED : best.code

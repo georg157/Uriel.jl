@@ -63,6 +63,11 @@ end
         x, code = maximize_on_target(linear, p0; maxeval = 200, used = () -> count[], stay, leave = (_...) -> false)
         @test code == :SUCCESS && x.p ≈ [1, 1, 0.5, 0]
     end
+
+    # of two designs the better one is that with the higher LDOS at the target, not at its own resonance
+    trial(f, δ) = Uriel.Optimize._Trial([0.5], f, complex(δ, -1.0), 0.0, [0.0], [0.0])
+    @test Uriel.Optimize._score(trial(1.0, 0.0)) > Uriel.Optimize._score(trial(1.5, 1.0))
+    @test Uriel.Optimize._score(trial(1.0, 0.0)) > Uriel.Optimize._score(trial(9.0, 1.1))     # off target
 end
 
 @testset "optimize_gray (1D)" begin
