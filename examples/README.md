@@ -13,7 +13,8 @@ make example NAME=cavity_2d RESOLUTION=30 MAXEVAL=1000      # finer grid, larger
 
 A result line reads `CavityResult(value=…, ω₀=…, Q=…, … evals, …)`: the LDOS enhancement, the complex
 resonance frequency (its real part should be the target, 2π), the quality factor, the budget used, and why
-the run stopped. `MAXEVAL_REACHED` is normal; a larger budget usually gives a better design.
+the run stopped. `MAXEVAL_REACHED` is normal; a larger budget usually gives a better design. `OFF_TARGET` means that the
+resonance missed the target frequency.
 
 | file | shows |
 |---|---|

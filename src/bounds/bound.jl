@@ -58,9 +58,8 @@ function _bound(c, Pd, Q, q_bandwidth, clusters)
     e = F \ b
     w = Pd * (F \ conj.(b))
     GQ = _design_green(F, Pd, Q)                               # G Q on the design, nd × no
-    # the material enters as ε(1 − cε), monotone in ε, so the design still spans [0, Δ]
+    # the material enters as ε(1 − cε), monotone in ε (`CavityProblem` checks it), so the design still spans [0, Δ]
     cs = _wave_speed_constant(c.physics)
-    2cs * real(d.ε_max) < 1 || throw(ArgumentError("the grid is too coarse for ε_max: use a higher resolution"))
     Δ = _compensated(d.ε_max, cs) - _compensated(d.ε_min, cs)
     f₀ = imag(dot(b, e))
     ed = transpose(Q) * (Pd * e)

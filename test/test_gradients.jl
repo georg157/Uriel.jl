@@ -15,14 +15,14 @@ rng = MersenneTwister(10)
 
     for (name, b) in (("real source", b_real), ("complex source", b_cplx))
         @testset "LDOS wrt ε, $name" begin
-            _, gε, _, _ = ldos_gradient(P, ε0, ω, b)
+            _, gε, _ = ldos_gradient(P, ε0, ω, b)
             f(ε) = ldos(P, ε, ω, b)
             @test check_gradient(f, gε, ε0; rng)                         # complex directions
             fr(x) = ldos(P, ε0 .+ x, ω, b)                               # real directions
             @test check_gradient(fr, real.(gε), zeros(length(ε0)); rng)
         end
         @testset "LDOS wrt ω, $name" begin
-            _, _, dω, _ = ldos_gradient(P, ε0, ω, b)
+            _, _, dω = ldos_gradient(P, ε0, ω, b)
             fω(w) = ldos(P, ε0, w[1], b)
             @test check_gradient(fω, [dω], [ω]; directions = 1, rng)
         end
@@ -31,12 +31,11 @@ rng = MersenneTwister(10)
     @testset "bandwidth-averaged LDOS (complex frequency)" begin
         for b in (b_real, b_cplx), Qbw in (5.0, 50.0)
             ω̃ = complex_frequency(ω, Qbw)
-            L, gε, dω, dW = ldos_gradient(P, ε0, ω̃, b)
+            L, gε, dω = ldos_gradient(P, ε0, ω̃, b)
             @test L ≈ averaged_ldos(P, ε0, ω, b; q_bandwidth = Qbw)
             fa(ε) = averaged_ldos(P, ε, ω, b; q_bandwidth = Qbw)
             @test check_gradient(fa, gε, ε0; rng)
             @test check_gradient(w -> ldos(P, ε0, w[1] + im * imag(ω̃), b), [dω], [real(ω̃)]; directions = 1, rng)
-            @test check_gradient(w -> ldos(P, ε0, real(ω̃) + im * w[1], b), [dW], [imag(ω̃)]; directions = 1, rng)
         end
     end
 end

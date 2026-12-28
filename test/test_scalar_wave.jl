@@ -27,7 +27,7 @@
     end
     # LDOS and resonance gradients through the generic adjoint code
     b = ComplexF64.(point_source(g, center(g)))
-    L, gL, _, _ = ldos_gradient(P, ε, ω, b)
+    L, gL, _ = ldos_gradient(P, ε, ω, b)
     @test check_gradient(e -> ldos(P, e, ω, b), gL, ε; rng)
     # the Padé source pole is holomorphic in ε: Re(w δω̂) checks real and imaginary parts
     _, gω̂ = source_pole(P, ε, ω, b)

@@ -364,7 +364,8 @@ class CavityResult:
     constraint: relative detuning (Re omega_0 - omega) / omega.
     history: arrays "value", "omega" and "constraint", one entry per evaluation.
     evaluations: pole solves used.
-    return_code: why the run ended, e.g. "MAXEVAL_REACHED".
+    return_code: why the run ended, e.g. "MAXEVAL_REACHED". "OFF_TARGET" means the target frequency lies outside
+        the half-width of the resonance.
     """
 
     value: float

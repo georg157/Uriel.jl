@@ -28,7 +28,7 @@
         @test (q(ε .+ h .* δ) - q(ε .- h .* δ)) / 2h ≈ sum(vjp(P, ε, a, c) .* δ) rtol = 1e-6
     end
     b = point_force(g, center(g), (0.0, 1.0))
-    L, gL, _, _ = ldos_gradient(P, ε, ωm, b)
+    L, gL, _ = ldos_gradient(P, ε, ωm, b)
     @test L > 0                                          # a force does work on the medium
     @test check_gradient(e -> ldos(P, e, ωm, b), gL, ε; rng)
     r = resonance(P, ε, ωm)

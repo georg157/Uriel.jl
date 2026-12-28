@@ -82,7 +82,7 @@ end
 function _ldos_near_target(o::ResonanceObjective, ε, ωr, b, V)
     prob, F = o.problem.condensed, o.factorization
     A = system_matrix(prob, ε, ωr)
-    v = isreal(b) ? _solve_in_span(A, b, V, F)::Union{Nothing, Vector{ComplexF64}} : nothing
+    v = _solve_in_span(A, b, V, F)::Union{Nothing, Vector{ComplexF64}}
     if v === nothing
         F = o.factorization = _factor(prob, A, F)
         v = (F \ b)::Vector{ComplexF64}

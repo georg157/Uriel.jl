@@ -10,6 +10,7 @@ struct SubpixelProjection <: AbstractProjection
     β::Float64
     η::Float64
     radius_factor::Float64
+    SubpixelProjection(β, η, radius_factor) = new(_positive_sharpness(β), η, radius_factor)
 end
 SubpixelProjection(β; η = 0.5, radius_factor = 0.55) = SubpixelProjection(β, η, radius_factor)
 

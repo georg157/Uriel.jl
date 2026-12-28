@@ -11,8 +11,9 @@ The design problem to optimize: maximize the LDOS of `source` at the frequency `
 
 - `grid` or `physics`: a [`Grid`](@ref) selects [`ScalarHelmholtz`](@ref); pass another wave equation in its place.
 - `design`: a [`DesignRegion`](@ref).
-- `source`: a vector on the full grid, for example from `point_source`.
-- `ω`: the target frequency.
+- `source`: a vector on the full grid, for example from `point_source`. All its parts must be in phase, so circularly polarized dipoles are
+  refused; [`ldos`](@ref) takes them.
+- `ω`: the target frequency. The `ω_pml` of `physics` should be the same.
 - `normalize`: divide the LDOS by that of the same source in vacuum.
 - `symmetry_reduction`: solve only for the fields with the source's symmetry, if the design region, the background
   and the source allow it. The results are the same up to round-off, and each solve is several times cheaper.
@@ -57,7 +58,9 @@ function CavityProblem(
     _check_frequency(ω)
     b = ComplexF64.(vec(b))
     all(isfinite, b) && any(!iszero, b) || throw(ArgumentError("the source must be finite and not zero everywhere"))
+    b = _in_phase(b)
     _check_outside_pml(physics, design, b, ω)
+    _check_waves(physics isa SymmetryReduced ? physics.full : physics, design, ω)
     symmetry_reduction && (physics = _symmetry_reduced(physics, design, b))
     nb = physics isa SymmetryReduced ? system_size(physics.full) : system_size(physics)
     length(b) == nb || throw(DimensionMismatch("source length $(length(b)) ≠ $nb unknowns"))
@@ -69,8 +72,31 @@ function CavityProblem(
     ε = _vacuum(physics)
     F = _factor(system_matrix(physics, ε, ω))
     v = F \ b
-    z, dz = dot(b, v), _bilinear_mass(physics, ε, isreal(b) ? v : F \ conj(b), v)
+    z, dz = dot(b, v), _bilinear_mass(physics, ε, v, v)
     CavityProblem(physics, design, b, Float64(ω), normalize ? imag(z) : 1.0, near_field(physics, ω, z, dz))
+end
+
+# The source without its overall phase, which changes nothing physical. The pole is that of bᵀA⁻¹b, and only for a real b is this the
+# b†A⁻¹b of the LDOS.
+function _in_phase(b)
+    isreal(b) && return b
+    largest = b[argmax(abs.(b))]
+    b = b .* (conj(largest) / abs(largest))
+    norm(imag(b)) <= 1e-12 * norm(b) ||
+        throw(ArgumentError("all parts of the source must be in phase: optimize for one linear polarization"))
+    complex(real(b))
+end
+
+# ω_pml must be near the target, and the grid fine enough that the wave-speed correction ε(1 − cε) still grows with ε
+function _check_waves(physics, design, ω)
+    hasproperty(physics, :ω_pml) &&
+        !isapprox(physics.ω_pml, ω; rtol = 0.01) &&
+        @warn "The wave equation is set up for ω_pml = $(physics.ω_pml), but the target frequency is $ω."
+    physics isa Union{ScalarHelmholtz, Maxwell3D} || return
+    ε = max(real(design.ε_min), real(design.ε_max), maximum(real, design.ε_background))
+    2 * _wave_speed_constant(physics) * ε < 1 ||
+        throw(ArgumentError("the grid is too coarse for ε = $ε: use a higher resolution"))
+    nothing
 end
 
 # The design and the source must lie in the physical region, never in the PML; closer than

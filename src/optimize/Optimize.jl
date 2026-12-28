@@ -9,13 +9,15 @@ using LinearAlgebra, SparseArrays
 using ..Grids: Grid, pml_distance, signed_orbit_map, _contains, _extent, _images, _points, _products, _symmetry_matrix
 using ..Waves:
     AbstractResonanceProblem,
+    Maxwell3D,
     ScalarHelmholtz,
     expand_field,
     system_matrix,
     system_size,
     parameter_length,
     _unknowns,
-    _source_nodes
+    _source_nodes,
+    _wave_speed_constant
 using ..Design: AbstractProjection, DesignRegion, NoProjection, permittivity, with_projection
 using ..Design.SSP: SubpixelProjection
 using ..Solve:

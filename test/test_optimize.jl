@@ -29,7 +29,7 @@ end
     @test r.return_code == :LEFT
     @test 20 < r.evaluations < 80
     @test optimize_gray(c, p; maxeval = 30).return_code == :MAXEVAL_REACHED
-    @test optimize_gray(c, p; maxeval = 2).return_code == :MAXEVAL_REACHED
+    @test optimize_gray(c, p; maxeval = 2).return_code == :OFF_TARGET       # too few to get there
 end
 
 @testset "maximize_on_target" begin
@@ -145,4 +145,53 @@ end
         problem = CavityProblem(grid, metal, source, ω)
         @test_throws "metals" optimize_gray(problem, fill(0.5, length(metal)))
     end
+    for β in (0, -3, NaN)
+        @test_throws ArgumentError TanhProjection(β)
+        @test_throws ArgumentError SubpixelProjection(β)
+    end
+    @test_throws "overlap" region(; fixed_solid = box_mask(grid, 0.5), fixed_void = box_mask(grid, 0.3))
+    @test_throws "finite" optimize_gray(CavityProblem(grid, region(), source, ω), fill(NaN, length(region())))
+    # ε = 12 would act as a metal
+    coarse = Grid(3.0; resolution = 6)
+    @test_throws "too coarse" CavityProblem(
+        coarse,
+        DesignRegion(coarse, box_mask(coarse, 2.0)),
+        point_source(coarse, center(coarse)),
+        ω,
+    )
+    @test_logs (:warn, r"ω_pml") match_mode = :any CavityProblem(
+        ScalarHelmholtz(grid; ω_pml = 3ω),
+        region(; ε_max = 2),
+        source,
+        ω,
+    )
+end
+
+@testset "the phase of the source" begin
+    g = CylindricalGrid(0.6, 1.0; resolution = 16)
+    physics = Maxwell3D(g; ω_pml = ω)
+    d = DesignRegion(g, cylinder_mask(g, 0.45, 0.6); ε_max = 9)
+    b, p = dipole_source(physics, (0, 0.5), 3), rand(MersenneTwister(1), length(d))
+    function pole(b)
+        c = CavityProblem(physics, d, b, ω)
+        source_pole(c.physics, material(c.physics, d, p), ω, c.source; c.near_field)[1]
+    end
+    @test pole(im .* b) ≈ pole(b) rtol = 1e-10
+    @test pole(cis(0.7) .* b) ≈ pole(b) rtol = 1e-10
+    square = Grid((1.5, 1.5); resolution = 10)
+    waves = Elasticity2D(square; ω_pml = ω, modulus = (one, zero), density = (identity, one))
+    force(direction) = point_force(square, center(square), direction)
+    region = DesignRegion(square, box_mask(square, (0.8, 0.8)))
+    @test_throws "in phase" CavityProblem(waves, region, force((1, 0)) .+ im .* force((0, 1)), ω)
+end
+
+@testset "a run that ends off target says so" begin
+    g = Grid(3.0; resolution = 20)
+    d = DesignRegion(g, box_mask(g, 2.0); ε_max = 12, filter_radius = 0.1, projection = TanhProjection(1))
+    c = CavityProblem(g, d, point_source(g, center(g)), ω)
+    off_target(r) = abs(real(r.resonance.ω) - ω) > -imag(r.resonance.ω)
+    solid, uniform =
+        optimize_binary(c, ones(length(d)); maxeval = 100), optimize_gray(c, fill(0.5, length(d)); maxeval = 100)
+    @test off_target(solid) && solid.return_code == :OFF_TARGET
+    @test !off_target(uniform) && uniform.return_code != :OFF_TARGET
 end

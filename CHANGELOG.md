@@ -12,6 +12,11 @@ Versions follow [semantic versioning](https://semver.org): before 1.0, a new min
   problems: 1.7 to 3.2 times for H_z and in 3D, but half for E_z with a centered source.
 - Fixed: at finite β, the subpixel-smoothed projection had a jump in its slope where an interface leaves a pixel's smoothing radius, which misled the
   optimizer in the gray stages of `optimize_binary`. It now uses the published formula. Binary designs (β = ∞) are unchanged.
+- Fixed: multiplying a source by a phase, such as `im`, changed the resonance the optimizers saw. `CavityProblem` now removes the phase, and refuses
+  sources whose parts are out of phase, such as a circularly polarized dipole. `ldos` still takes them.
+- New return code `:OFF_TARGET`, for a run that ends with the target frequency outside the half-width of the resonance. It could say `:SUCCESS`.
+- `CavityProblem` refuses a grid too coarse for the wave-speed correction (ε = 12 in 1D acted as a metal at resolution 6), and warns when `ω_pml` differs
+  from the target by more than 1%. A start with NaN, a sharpness β ≤ 0, and overlapping `fixed_solid` and `fixed_void` give clear errors.
 
 ## 0.5.1
 

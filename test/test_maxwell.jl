@@ -65,20 +65,15 @@ end
     N = parameter_length(P)
     ε = ComplexF64.(1 .+ 5rand(rng, N)) .+ 0.01im
     b = dipole_source(P, center(g), 3)
-    L, gL, _, _ = ldos_gradient(P, ε, ω, b)
+    L, gL, _ = ldos_gradient(P, ε, ω, b)
     @test L > 0
     @test check_gradient(e -> ldos(P, e, ω, b), gL, ε; rng)
     _, gω̂ = source_pole(P, ε, ω, b)
     for w in (1.0, 1.0im)
         @test check_gradient(e -> real(w * source_pole(P, e, ω, b)[1]), w .* gω̂, ε; rng, h = 1e-6, rtol = 1e-4)
     end
-    # without the near field of the source: at the window frequency, and in the pole
-    near_field, ωc = 3.0, ω + 0.4im
-    windowed(e, ω) = ldos_gradient(P, e, ω, b; near_field)
-    L, gL, _, dW = windowed(ε, ωc)
-    @test check_gradient(e -> windowed(e, ωc)[1], gL, ε; rng)
-    @test dW ≈ (windowed(ε, ωc + 1e-4im)[1] - windowed(ε, ωc - 1e-4im)[1]) / 2e-4 rtol = 1e-5
-    @test windowed(ε, ω)[1] ≈ ldos(P, ε, ω, b) rtol = 1e-10
+    # without the near field of the source
+    near_field = 3.0
     _, gω̂ = source_pole(P, ε, ω, b; near_field)
     for w in (1.0, 1.0im)
         pole(e) = real(w * source_pole(P, e, ω, b; near_field)[1])

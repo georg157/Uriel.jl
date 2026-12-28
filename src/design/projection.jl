@@ -25,7 +25,9 @@ Smoothed step that pushes the filtered density `ρ̃` toward 0 or 1:
 struct TanhProjection <: AbstractProjection
     β::Float64
     η::Float64
+    TanhProjection(β, η) = new(_positive_sharpness(β), η)
 end
+_positive_sharpness(β) = β > 0 ? β : throw(ArgumentError("the sharpness β must be positive, got $β"))
 TanhProjection(β; η = 0.5) = TanhProjection(β, η)
 _project(P::TanhProjection, x̃, h2, R) = threshold(x̃, P.β, P.η), _threshold′(x̃, P.β, P.η), 0.0
 

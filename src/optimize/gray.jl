@@ -42,6 +42,7 @@ _resonant(o::ResonanceObjective, x::_Trial) = 0 < -imag(x.pole) < o.Γt
 # One run of the search at the problem's own projection: (best p, its score and pole ω̂₀, history, code, pole solves used,
 # last factorization). Binary designs must stay on target at every step.
 function _stage(@nospecialize(c::CavityProblem), p0, @nospecialize(leave); maxeval, verbose, factorization = nothing)
+    all(isfinite, p0) || throw(ArgumentError("the start p0 must hold finite numbers"))
     o = ResonanceObjective(c; factorization)
     β = _sharpness(c.design.projection)
     x, code = maximize_on_target(

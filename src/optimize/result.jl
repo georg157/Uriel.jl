@@ -15,7 +15,8 @@ What the optimizers return.
 - `history`: `value`, `ω₀` and `constraint` for each evaluation.
 - `evaluations`: pole solves used.
 - `return_code`: `:MAXEVAL_REACHED` when the budget is spent, `:SUCCESS` at a zero gradient, `:STALLED` when no
-  further step improves the design, `:LEFT` when `leave` ended the run.
+  further step improves the design. `:OFF_TARGET` instead of these if the target frequency lies outside the half-width of the
+  resonance: try another start or a larger budget. `:LEFT` when `leave` ended the run.
 """
 struct CavityResult{N}
     p::Vector{Float64}
@@ -55,6 +56,8 @@ function _report(c, p, history, code, used, pole = nothing)
     # the fit of a poor design can lie far off, and the search from there ends at the static fields, ω = 0
     abs(pole - c.ω) < c.ω / 2 || (pole = c.ω)
     r = resonance(c.physics, ε, pole; x0 = c.source)
+    # 1e-10: what the condensed system and round-off resolve
+    code == :LEFT || isapprox(real(r.ω), c.ω; atol = -imag(r.ω), rtol = 1e-10) || (code = :OFF_TARGET)
     L = ldos(c.physics, ε, real(r.ω), c.source) / c.ldos_scale
     r = Resonance(r.ω, expand_field(c.physics, r.u), r.converged)   # on the full grid
     CavityResult(

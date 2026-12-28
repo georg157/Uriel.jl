@@ -78,6 +78,10 @@ function DesignRegion(
         εbg[vec(fixed)] .= value
         mask .&= .!fixed
     end
+    fixed_solid !== nothing &&
+        fixed_void !== nothing &&
+        any(fixed_solid .& fixed_void) &&
+        throw(ArgumentError("fixed_solid and fixed_void overlap"))
     any(mask) || throw(ArgumentError("design mask is empty"))
     0 <= filter_radius < Inf || throw(ArgumentError("filter_radius must be a finite number ≥ 0"))
     idx = findall(vec(mask))
