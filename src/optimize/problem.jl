@@ -165,14 +165,14 @@ end
 _check_frequency(ω) = 0 < ω < Inf || throw(ArgumentError("the frequency ω must be positive and finite, got $ω"))
 
 # The widest half-width a mode of the design region can have: Γ_t = 1/(n D), the inverse time light
-# takes to cross it (n = √Re ε_max, D the region's largest extent; c = 1). A cavity mode lives
+# takes to cross it (n = √Re ε of the denser material, D the region's largest extent; c = 1). A cavity mode lives
 # longer than one transit, 2/Γ > n D, i.e. Γ < Γ_t, or Q > ω n D / 2. Anything broader is the
 # background's response to the source (or, with no dominant mode, an artifact of the one-pole
 # fit, which can then even land in the upper half plane).
 function _transit_width(d::DesignRegion)
-    min(real(d.ε_min), real(d.ε_max)) >= 0 ||
-        throw(ArgumentError("the optimizers do not support materials with a negative permittivity (metals)"))
-    1 / (sqrt(real(d.ε_max)) * _extent(d.grid, d.indices))
+    low, high = minmax(real(d.ε_min), real(d.ε_max))
+    low >= 0 || throw(ArgumentError("the optimizers do not support materials with a negative permittivity (metals)"))
+    1 / (sqrt(high) * _extent(d.grid, d.indices))
 end
 
 # How far from the target `Condensed` holds: an eighth of Γ_t. Farther away the whole grid is solved, which changes the cost and not

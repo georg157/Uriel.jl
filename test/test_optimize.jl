@@ -197,3 +197,21 @@ end
     @test off_target(solid) && solid.return_code == :OFF_TARGET
     @test !off_target(uniform) && uniform.return_code != :OFF_TARGET
 end
+
+@testset "a failed run reports a mode near the target, not a static field" begin
+    g = Grid((0.8, 0.8, 0.8); resolution = 8, dpml = 0.4)
+    physics = Maxwell3D(g; ω_pml = ω)
+    d = DesignRegion(g, box_mask(g, 0.41); ε_max = 4)
+    c = CavityProblem(physics, d, dipole_source(physics, center(g), 3), ω)
+    # a pole that grows in time, as the fit of a poor design can
+    r = Uriel.Optimize._report(c, fill(0.5, length(d)), (value = [1.0], ω₀ = [ω + 2.75im]), :STALLED, 1, ω + 2.75im)
+    @test abs(r.resonance.ω - ω) < ω / 2 && 0 < r.value < 100
+end
+
+@testset "a material field that falls from 1 to 0" begin
+    g = Grid((1.2, 1.2); resolution = 10)
+    waves = Elasticity2D(g; ω_pml = ω, modulus = (e -> 1.1 - e, e -> -one(e)), density = (e -> 1.1 - e, e -> -one(e)))
+    d = DesignRegion(g, box_mask(g, 0.7); ε_background = 1, ε_min = 1, ε_max = 0, filter_radius = 0.2)
+    c = CavityProblem(waves, d, point_force(g, center(g), (1, 0)), ω)
+    @test optimize_gray(c, fill(0.5, length(d)); maxeval = 5).value > 0
+end

@@ -17,6 +17,8 @@ Versions follow [semantic versioning](https://semver.org): before 1.0, a new min
 - New return code `:OFF_TARGET`, for a run that ends with the target frequency outside the half-width of the resonance. It could say `:SUCCESS`.
 - `CavityProblem` refuses a grid too coarse for the wave-speed correction (ε = 12 in 1D acted as a metal at resolution 6), and warns when `ω_pml` differs
   from the target by more than 1%. A start with NaN, a sharpness β ≤ 0, and overlapping `fixed_solid` and `fixed_void` give clear errors.
+- Fixed: a failed run could report a static field (frequency near 0, LDOS of 10¹⁵ or below 0) as its resonance.
+- Fixed: the optimizers crashed for `Elasticity2D` with `ε_max = 0`, a material field that falls from 1 to 0.
 
 ## 0.5.1
 

@@ -30,22 +30,11 @@ struct CavityResult{N}
     evaluations::Int
 end
 
-function Base.show(io::IO, r::CavityResult)
-    print(
-        io,
-        "CavityResult(value=",
-        round(r.value; sigdigits = 6),
-        ", ω₀=",
-        round(r.resonance.ω; sigdigits = 8),
-        ", Q=",
-        round(r.Q; sigdigits = 6),
-        ", ",
-        r.evaluations,
-        " evals, ",
-        r.return_code,
-        ")",
-    )
-end
+Base.show(io::IO, r::CavityResult) = print(
+    io,
+    "CavityResult(value=$(round(r.value; sigdigits = 6)), ω₀=$(round(r.resonance.ω; sigdigits = 8)), ",
+    "Q=$(round(r.Q; sigdigits = 6)), $(r.evaluations) evals, $(r.return_code))",
+)
 
 # The design with its exact resonance on the whole grid: the eigenvalue nearest the pole
 # `pole`: its ω̂₀ if known; only the starting point of the eigensolve
@@ -53,8 +42,8 @@ function _report(c, p, history, code, used, pole = nothing)
     ε = material(c.physics, c.design, p)
     (pole === nothing || !isfinite(pole)) &&
         ((pole,) = source_pole(c.condensed, ε, c.ω, c.source[c.condensed.keep]; c.near_field))
-    # the fit of a poor design can lie far off, and the search from there ends at the static fields, ω = 0
-    abs(pole - c.ω) < c.ω / 2 || (pole = c.ω)
+    # the fit of a poor design can lie far off or grow in time, and the search from there ends at the static fields, ω = 0
+    imag(pole) < 0 && abs(pole - c.ω) < c.ω / 2 || (pole = c.ω)
     r = resonance(c.physics, ε, pole; x0 = c.source)
     # 1e-10: what the condensed system and round-off resolve
     code == :LEFT || isapprox(real(r.ω), c.ω; atol = -imag(r.ω), rtol = 1e-10) || (code = :OFF_TARGET)
