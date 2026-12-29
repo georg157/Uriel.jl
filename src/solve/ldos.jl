@@ -6,7 +6,7 @@
 # from which g = h (real part) or g = -i h (imaginary part).
 
 # With the normalization of the published paper code (unit point source, no cell-volume factor) this equals its
-# `-imag(v' * b)`. Divide by `vacuum_ldos` for an enhancement factor.
+# `-imag(v' * b)`. Divide by the LDOS in vacuum for an enhancement factor.
 """
     ldos(physics, ε, ω, b) -> Float64
 
@@ -15,34 +15,16 @@ Local density of states `Im(b† A(ω)⁻¹ b)` of the source `b` for the permit
 ldos(prob::AbstractResonanceProblem, ε, ω, b) = imag(dot(b, _factor(system_matrix(prob, ε, ω)) \ b))
 
 """
-    vacuum_ldos(prob, ω, b; ε_vacuum=1)
+    complex_frequency(ω, q_bandwidth) -> ω (1 + i / 2q_bandwidth)
 
-LDOS of the same source in a homogeneous medium (used for normalization).
-"""
-vacuum_ldos(prob::AbstractResonanceProblem, ω, b; ε_vacuum = 1) =
-    ldos(prob, fill(ComplexF64(ε_vacuum), parameter_length(prob)), ω, b)
+The LDOS at this frequency is the average of the LDOS over a Lorentzian around `ω` of half-width `W = ω / 2q_bandwidth`,
 
-"""
-    complex_frequency(ω, q_bandwidth) -> ω̃ = ω (1 + i / 2q_bandwidth)
-
-Complex frequency at which [`averaged_ldos`](@ref) evaluates the LDOS: `ω + iΓ` with the
-Lorentzian half-width `Γ = ω / 2q_bandwidth` (full width ω/q_bandwidth).
-"""
-complex_frequency(ω, q_bandwidth) = ω * (1 + im / (2q_bandwidth))
-
-"""
-    averaged_ldos(prob, ε, ω, b; q_bandwidth) -> Float64
-
-The LDOS averaged over a Lorentzian window of full width `ω/q_bandwidth` centered at `ω` (Liang & Johnson, Opt. Express 21, 30812
-(2013)). `A(ω)⁻¹` is analytic in the upper half plane, so the average is one solve at a complex frequency,
-
-    ∫ LDOS(ω′) (Γ/π) / ((ω′ − ω)² + Γ²) dω′  =  Im[b† A(ω + iΓ)⁻¹ b],    Γ = ω / 2q_bandwidth,
+    ∫ LDOS(ω′) (W/π) / ((ω′-ω)² + W²) dω′ = Im(b† A(ω + iW)⁻¹ b),
 
 up to O(1/q_bandwidth): the PML is stretched at the fixed `ω_pml`, so the mirror poles −ω̄₀ enter as well. The response of a resonance
 saturates at `1/Q_eff = 1/Q + 1/q_bandwidth`.
 """
-averaged_ldos(prob::AbstractResonanceProblem, ε, ω, b; q_bandwidth::Real) =
-    ldos(prob, ε, complex_frequency(ω, q_bandwidth), b)
+complex_frequency(ω, q_bandwidth) = ω * (1 + im / (2q_bandwidth))
 
 """
     near_field(prob, ω, z, dz) -> Float64 or nothing

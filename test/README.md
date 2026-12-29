@@ -7,7 +7,7 @@ Run with `make test`. The tests themselves take 2–3 minutes on GitHub's machin
 | file | what it checks |
 |---|---|
 | [`runtests.jl`](runtests.jl) | entry point, includes everything below |
-| [`fd_utils.jl`](fd_utils.jl) | `check_gradient`: analytic vs. central finite differences along random directions |
+| [`utils.jl`](utils.jl) | `check_gradient`: analytic vs. central finite differences along random directions |
 | [`legacy_reference.jl`](legacy_reference.jl) | verbatim `Maxwell1d`/`Maxwell2d` from the published code, for regression |
 | [`test_grid.jl`](test_grid.jl) | grid sizes, coordinates, masks, sources |
 | [`test_meep.jl`](test_meep.jl) | frequency and Q of a ring resonator match Meep |

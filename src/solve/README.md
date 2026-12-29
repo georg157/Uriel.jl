@@ -19,14 +19,13 @@ respect to `ε`. The search over designs is in [`optimize/`](../optimize/README.
 
 ```julia
 using Uriel
-using Uriel.Solve: vacuum_ldos
 
 ω = 2π
 grid = Grid((3.0, 3.0); resolution = 20)
 wave = ScalarHelmholtz(grid; ω_pml = ω)
 source = point_source(grid, center(grid))
 ε = 1 .+ 5 .* vec(ball_mask(grid, 0.6))               # a disc of ε = 6
-ldos(wave, ε, ω, source) / vacuum_ldos(wave, ω, source)
+ldos(wave, ε, ω, source) / ldos(wave, one.(ε), ω, source)        # relative to vacuum
 mode = resonance(wave, ε, ω)                          # the resonance nearest ω
 mode.ω, quality_factor(mode)
 ```
@@ -39,7 +38,7 @@ For more speed, `set_linear_solver!(:pardiso)` switches every factorization to a
 | file | contents |
 |---|---|
 | [`Solve.jl`](Solve.jl) | the module, its imports and exports |
-| [`ldos.jl`](ldos.jl) | `ldos` and its gradient; the LDOS averaged over a bandwidth |
+| [`ldos.jl`](ldos.jl) | `ldos` and its gradient, also at a complex frequency, which averages over a bandwidth |
 | [`pole.jl`](pole.jl) | the resonance that the source excites near ω, from three solves and no eigensolve |
 | [`resonance.jl`](resonance.jl) | `resonance`: the exact mode nearest a frequency; `quality_factor` |
 | [`linear_solver.jl`](linear_solver.jl) | `set_linear_solver!`: UMFPACK, or [Pardiso](#pardiso) |

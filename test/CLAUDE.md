@@ -7,7 +7,7 @@ What is checked and how. Read this before adding or changing a test.
 ## Context
 - `runtests.jl` includes every file into one module and brings in the internal names the tests use, by
   layer. Add a name there when a test needs it.
-- `check_gradient` (`fd_utils.jl`) compares an analytic gradient with central differences along random
+- `check_gradient` (`utils.jl`) compares an analytic gradient with central differences along random
   directions. It is the most important check in the repository.
 - Reach a private function through its layer, e.g. `Uriel.Solve._factor`.
 - `test_solvers.jl` selects Pardiso, which changes the global solver; it sets it back.

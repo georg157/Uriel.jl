@@ -2,7 +2,7 @@
 
 # Sharing between nodes keeps a source on a symmetry plane symmetric (e.g. at the center of a grid with an even number of
 # nodes), so that symmetry reduction applies. The amplitude is not divided by the cell volume, as in the published paper
-# code; `vacuum_ldos` normalizes the LDOS.
+# code; `CavityProblem` divides the LDOS by that in vacuum.
 """
     point_source(grid, point; amplitude=1) -> Vector
 

@@ -297,19 +297,6 @@ center(g::Grid{N}) where {N} =
     g.center !== nothing ? g.center :
     ntuple(i -> g.edges[i] === :pml ? _from_wall(g, i, (g.n[i] + 1) / 2) - g.pml[i] : 0.0, N)
 
-"""
-    nearest_index(grid, point) -> CartesianIndex
-
-Index of the node closest to `point` (a number in 1D or a tuple). The point must lie in the box, PML included.
-"""
-function nearest_index(g::Grid{N}, p) where {N}
-    p = _point(g, p)
-    _check_in_box(g, p)
-    CartesianIndex(ntuple(N) do i
-        k = round(Int, _node_number(g, i, p[i]))
-        g.edges[i] === :periodic ? mod1(k, g.n[i]) : clamp(k, 1, g.n[i])
-    end)
-end
 # A coordinate counted in nodes, or in links
 function _node_number(g::Grid, axis, x; links = false)
     shift = links ? 0.5 : 0.0

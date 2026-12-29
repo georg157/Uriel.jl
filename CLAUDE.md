@@ -18,10 +18,10 @@ replaces it with the pole-matched objective (`optimize_gray`, `optimize_binary`)
 ## Commands
 - `make` lists everything. `make install` once per clone: dependencies and the pre-commit hook.
 - `make test`: all tests and lint. All files are included from `test/runtests.jl`; helpers
-  live in `test/fd_utils.jl`.
+  live in `test/utils.jl`.
 - `make check`: what the pre-commit hook checks (format of staged files, architecture rules, frozen paper code).
 - `make check-full`: `check` plus `make lint` (Aqua), `make fmt-check` and `make type` (JET). CI fails on any of them.
-- `make test-python`: the Python interface. `make fmt` formats; `make proofs`; `make example NAME=cavity_2d`; `make bench NAME=pipeline ARGS="..."`.
+- `make test-python`: the Python interface. `make fmt` formats; `make proofs`; `make example NAME=cavity_2d`; `make bench NAME=suite`.
 - Architecture check alone, with no packages needed: `julia test/architecture.jl`.
 - Minimum Julia: 1.10 (LTS).
 

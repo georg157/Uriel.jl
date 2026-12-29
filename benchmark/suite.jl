@@ -1,4 +1,4 @@
-# Optimizer benchmark suite: every method on every problem, from the same random starts,
+# Optimizer benchmark suite: both optimizers on every problem, from the same random starts,
 # with the same evaluation budget, scored as a fraction of the problem's LDOS bound.
 #
 #   julia --project=benchmark -t 4 benchmark/suite.jl
@@ -26,7 +26,7 @@ function cavity_2d(offset, symmetry)
         box_mask(g, (3.0, 3.0));
         ε_max = 6 + 1e-4im,
         filter_radius = 0.1,
-        projection = TanhProjection(8.0),
+        projection = TanhProjection(1.0),
         symmetry,
     )
     CavityProblem(g, d, point_source(g, center(g) .+ offset), ω)
@@ -45,7 +45,7 @@ const PROBLEMS = Dict(
 
 # ------------------------------------------------------------------------------- methods
 # Every method gets the same budget (factorizations) and returns a CavityResult whose `value`
-# is the LDOS at Re ω₀ of its design. The paper's method runs from this script on `master`.
+# is the LDOS at Re ω₀ of its design.
 const METHODS = Dict(
     "gray" => (c, p0) -> optimize_gray(c, p0; maxeval = BUDGET),
     "binary" => (c, p0) -> optimize_binary(c, p0; maxeval = BUDGET),

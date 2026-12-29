@@ -6,7 +6,7 @@ Measured results. Read this before running or quoting a timing.
 
 ## Context
 - The paper code is at tag `paper-v1`. `per_evaluation.jl` reads its solver from there.
-- `pipeline.jl` runs one optimization per call and prints one line; `suite.jl` runs every method;
+- `suite.jl` runs both optimizers on every problem;
   `meep_ring.py` and `meep_sphere.py` need Meep from conda-forge.
 
 ## Rules

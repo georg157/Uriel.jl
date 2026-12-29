@@ -4,14 +4,13 @@
 
 | file | contents |
 |---|---|
-| [`pipeline.jl`](pipeline.jl) | end-to-end benchmark of `optimize_gray` / `optimize_binary`: 3 source placements × seeds, equal factorization budget; one summary line per run and the history as CSV in `benchmark/results/` |
-| [`suite.jl`](suite.jl) | every method on every problem, scored as a fraction of the problem's LDOS bound |
+| [`suite.jl`](suite.jl) | both optimizers on every problem (source at the center, off center and outside, and 1D), scored as a fraction of the problem's LDOS bound |
 | [`per_evaluation.jl`](per_evaluation.jl) | seconds per evaluation, the published code (objective + constraint) vs. one `ResonanceObjective` call, on the paper's 2D problem |
 | [`meep_ring.py`](meep_ring.py), [`meep_sphere.py`](meep_sphere.py), [`meep_disc.py`](meep_disc.py) | the independent checks below, in Meep |
 
 ```bash
 make bench NAME=per_evaluation RESOLUTIONS=20,40,80
-make bench NAME=pipeline ARGS="binary off 1 30 1000"
+RES=30 SEEDS=1:2 BUDGET=1000 make bench NAME=suite
 ```
 
 The paper's method is at tag `paper-v1` (commit `8a0b588` for the code as published). The earlier
@@ -57,7 +56,7 @@ The LDOS of a dipole at the center of a disc with smooth edges and ε up to 12 (
 | along the axis | 0.5% | 2.0% |
 | across the axis | 0.9% | 2.9% |
 
-## Results: binary designs (`pipeline.jl`)
+## Results: binary designs
 
 Measured before the optimizers took the LDOS at the resonance. [`src/optimize/`](../src/optimize/README.md) compares the current method with that one.
 

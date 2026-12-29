@@ -68,7 +68,7 @@ window does not help. The remaining room is at high Q, up to the single-frequenc
 
 *Bandwidth-averaged LDOS: nearly tight, as in Chao et al.,
 [Nanophotonics 12, 549 (2023)](https://doi.org/10.1515/nanoph-2022-0600).* Designs optimized directly
-for `averaged_ldos` (L-BFGS, 2–3 random starts) against the bound with 8 clusters:
+for the averaged LDOS (L-BFGS, 2–3 random starts) against the bound with 8 clusters:
 
 | q_bandwidth | 10 – 10³ | 10⁴ | 10⁵ | ∞ (single frequency) |
 |---|---|---|---|---|

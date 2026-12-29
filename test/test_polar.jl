@@ -11,7 +11,7 @@ polar, radial = PolarGrid(0.9; resolution = 12), RadialGrid(0.9; resolution = 12
     @test vec(any(ball_mask(polar, 0.6); dims = 2)) == ball_mask(radial, 0.6)
     square = box_mask(polar, (0.8, 0.6))
     @test sum(rings(polar)[square]) * prod(polar.h) ≈ 0.48 rtol = 0.05
-    @test nearest_index(polar, (0.5, -0.1)) == nearest_index(polar, (0.5, 2π - 0.1))
+    @test point_source(polar, (0.5, -0.1)) ≈ point_source(polar, (0.5, 2π - 0.1))
     @test_throws ArgumentError box_mask(radial, 0.5)
     @test_throws ArgumentError point_source(polar, (2.0, 0.0))
     @test_throws ArgumentError symmetry_map(radial, ball_mask(radial, 0.6), (:mirror_x,))

@@ -46,7 +46,7 @@ this before touching a factorization, a gradient formula or `Condensed`.
   OpenBLAS's, the same runs were 3× slower.
 - UMFPACK stays the default: Pardiso takes every core, and needs MKL (x86-64 Linux or Windows). Import only
   the names needed from it: it exports `solve`.
-- `averaged_ldos` evaluates at a *complex* frequency: keep frequencies generic (`Number`), never `Real`.
+- `ldos_bound` with a `q_bandwidth` works at a *complex* frequency (`complex_frequency`): keep frequencies generic (`Number`), never `Real`.
 - `SymmetryReduced` (symmetry_reduced.jl): `ε` keeps its full-grid length (`parameter_length`), while
   fields, sources and systems have `system_size`. Use `system_size` for anything that sizes a
   field vector. `CavityProblem` stores the source reduced, and `CavityResult.resonance.u` is

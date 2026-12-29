@@ -9,7 +9,7 @@
     cl = CavityProblem(gl, dl, point_source(gl, center(gl)), ω)
     pl = 0.4 .+ 0.2rand(MersenneTwister(4), length(dl))
     r = optimize_gray(cl, pl; maxeval = 2000)
-    @test r.return_code in (:STALLED, :SUCCESS, :FAILURE)
+    @test r.return_code in (:STALLED, :SUCCESS)
     @test r.evaluations < 2000
     @test isfinite(r.value) && r.value > 0
 end

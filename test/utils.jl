@@ -1,4 +1,7 @@
-# Finite-difference helpers for gradient tests.
+# What several test files share: the LDOS in vacuum and averaged over a bandwidth, and the gradient check.
+
+vacuum_ldos(wave, ω, b) = ldos(wave, ones(ComplexF64, parameter_length(wave)), ω, b)
+averaged_ldos(wave, ε, ω, b; q_bandwidth) = ldos(wave, ε, complex_frequency(ω, q_bandwidth), b)
 
 """
     fd_directional(f, x, dx; h) -> central-difference estimate of d/dt f(x + t dx) at t = 0

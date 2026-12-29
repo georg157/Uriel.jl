@@ -112,7 +112,7 @@ Averaging the LDOS over a Lorentzian of half-width ``W = ω/2Q_\mathrm{bw}`` is 
 by contour integration, because ``A^{-1}`` is analytic in the upper half-plane for passive media [3]. The response to a resonance saturates at
 ``1/Q_\mathrm{eff} = 1/Q + 1/Q_\mathrm{bw}``.
 
-- **Implementation**: [`averaged_ldos`](https://github.com/georg157/Uriel.jl/blob/main/src/solve/ldos.jl), also the quantity bounded by `ldos_bound(problem; q_bandwidth)`.
+- **Implementation**: [`ldos`](@ref) at the complex frequency ``ω(1 + i/2Q_\mathrm{bw})``, the quantity bounded by `ldos_bound(problem; q_bandwidth)`.
 - **Assumes** passive materials. With the PML at fixed frequency, the identity holds up to ``O(1/Q_\mathrm{bw})``.
 - **As an objective** at a fixed window it rewards ``Q`` only up to about ``Q_\mathrm{bw}``, which would otherwise have to be raised by a schedule. The
   optimizers take the LDOS at the resonance instead.

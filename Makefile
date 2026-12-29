@@ -50,8 +50,8 @@ example: examples/Manifest.toml ## run an example: make example NAME=cavity_2d
 	@test -f "examples/$(NAME).jl" || { echo "usage: make example NAME=cavity_2d"; exit 2; }
 	$(JL) --project=examples examples/$(NAME).jl
 
-bench: benchmark/Manifest.toml ## run a benchmark: make bench NAME=pipeline ARGS="binary off 1 30 1000"
-	@test -f "benchmark/$(NAME).jl" || { echo 'usage: make bench NAME=pipeline ARGS="binary off 1 30 1000"'; exit 2; }
+bench: benchmark/Manifest.toml ## run a benchmark: make bench NAME=per_evaluation
+	@test -f "benchmark/$(NAME).jl" || { echo 'usage: make bench NAME=per_evaluation'; exit 2; }
 	$(JL) --project=benchmark benchmark/$(NAME).jl $(ARGS)
 
 clean: ## remove the built website and the installed environments, e.g. after changing Julia version

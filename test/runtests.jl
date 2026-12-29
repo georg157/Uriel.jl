@@ -1,6 +1,6 @@
 using Uriel
 # internal names the tests exercise directly
-using Uriel.Grids: coordinates, nearest_index, pml_distance, symmetry_map
+using Uriel.Grids: coordinates, pml_distance, symmetry_map
 using Uriel.Waves:
     AbstractResonanceProblem,
     ScalarWave,
@@ -15,14 +15,13 @@ using Uriel.Waves:
     system_size
 using Uriel.Design: NoProjection, density_from_permittivity, design_vjp, surface_average, threshold
 using Uriel.Design.SSP: SubpixelProjection
-using Uriel.Solve:
-    SymmetryReduced, averaged_ldos, complex_frequency, ldos_gradient, material, material_vjp, source_pole, vacuum_ldos
+using Uriel.Solve: SymmetryReduced, complex_frequency, ldos_gradient, material, material_vjp, source_pole
 using Uriel.Optimize: ResonanceObjective, condense, maximize_on_target
 using Test, LinearAlgebra, SparseArrays, Random
 
 include("legacy_reference.jl")
 include(joinpath(@__DIR__, "..", "examples", "fabry_perot.jl"))
-include("fd_utils.jl")
+include("utils.jl")
 
 @testset "Uriel" begin
     @testset "grid" include("test_grid.jl")

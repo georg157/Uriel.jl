@@ -3,7 +3,6 @@ g = Grid(5.0; resolution = 50, dpml = 0.5)
 @test g.h[1] ≈ 6 / 301
 x = coordinates(g)[1]
 @test center(g)[1] ≈ sum(x) / length(x)
-@test nearest_index(g, center(g)) == CartesianIndex(150)
 
 g2 = Grid((4.0, 3.0); resolution = 10, dpml = 1.0)
 @test size(g2) == (60, 50)
@@ -32,15 +31,15 @@ end
 
 b = point_source(g2, (0.3, -0.2) .+ c)
 @test sum(b) ≈ 1 && 1 <= count(!iszero, b) <= 4
-@test count(!iszero, point_source(g2, nearest_index(g2, c))) == 1               # a CartesianIndex is a node
-xn = (Tuple(nearest_index(g2, c)) .* g2.h) .- g2.dpml                             # a point on a node is that node
+@test count(!iszero, point_source(g2, CartesianIndex(30, 25))) == 1               # a CartesianIndex is a node
+xn = ((30, 25) .* g2.h) .- g2.dpml                                              # a point on a node is that node
 @test count(!iszero, point_source(g2, xn)) == 1
 ge = Grid((2.0, 2.0); resolution = 10)                                            # even node counts
 be = reshape(point_source(ge, center(ge)), size(ge))
 @test all(iseven, ge.n) && count(!iszero, be) == 4 && be == reverse(be; dims = 1) && be == reverse(be; dims = 2)
 @test_throws ArgumentError Grid(1.0; Rpml = 2)
-@test_throws DimensionMismatch nearest_index(g2, 1.0)
+@test_throws DimensionMismatch point_source(g2, 1.0)
 @test_throws DimensionMismatch box_mask(g2, (1.0, 1.0, 1.0))
 @test_throws DimensionMismatch ball_mask(g2, 0.5; center = 1.0)
-@test_throws ArgumentError nearest_index(g2, (9.0, 1.0))
+@test_throws ArgumentError point_source(g2, (9.0, 1.0))
 @test_throws ArgumentError point_source(g2, (1.0, -2.0))
