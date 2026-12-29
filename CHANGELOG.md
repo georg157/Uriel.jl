@@ -24,7 +24,7 @@ Known limits: tested on Linux only. The solvers are direct, so memory limits 3D 
 ## Before 1.0
 
 - Versions 0.2.0 to 0.5.1 (December 2026) were development versions with other optimizers. Most scripts for them still run, but change `TanhProjection(8)` to
-  `TanhProjection(1)` where they call `optimize_binary`. The two methods are [compared](src/optimize/README.md#method-and-measurements)
+  `TanhProjection(1)` where they call `optimize_binary`, and `result.constraint` to `result.detuning`. The two methods are [compared](src/optimize/README.md#method-and-measurements)
   in detail: the new one gives about 1.4 times the LDOS over six problems, but about 0.8 times for E_z with a centered source.
 - The code of the paper is at tag [`paper-v1`](https://github.com/georg157/Uriel.jl/tree/paper-v1), with bug fixes and tests, and as published at commit
   [`8a0b588`](https://github.com/georg157/Uriel.jl/tree/8a0b58817b0f53a0f281217ae9c898c3a75260c7). The package was then called

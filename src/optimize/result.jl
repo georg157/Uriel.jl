@@ -11,8 +11,8 @@ What the optimizers return.
   `Uriel.Solve.material(problem.physics, problem.design, p)`.
 - `p`: design variables; pass them as `p0` to continue a run.
 - `resonance`: the mode, with its complex frequency `resonance.ω` and field `resonance.u`.
-- `constraint`: relative detuning `(Re ω₀ − ω)/ω`.
-- `history`: `value`, `ω₀` and `constraint` for each evaluation.
+- `detuning`: relative detuning `(Re ω₀ − ω)/ω`.
+- `history`: `value`, `ω₀` and `detuning` for each evaluation.
 - `evaluations`: pole solves used.
 - `return_code`: `:MAXEVAL_REACHED` when the budget is spent, `:SUCCESS` at a zero gradient, `:STALLED` when no
   further step improves the design. `:OFF_TARGET` instead of these if the target frequency lies outside the half-width of the
@@ -24,8 +24,8 @@ struct CavityResult{N}
     value::Float64
     resonance::Resonance
     Q::Float64
-    constraint::Float64
-    history::NamedTuple{(:value, :ω₀, :constraint), Tuple{Vector{Float64}, Vector{ComplexF64}, Vector{Float64}}}
+    detuning::Float64
+    history::NamedTuple{(:value, :ω₀, :detuning), Tuple{Vector{Float64}, Vector{ComplexF64}, Vector{Float64}}}
     return_code::Symbol
     evaluations::Int
 end
@@ -56,7 +56,7 @@ function _report(c, p, history, code, used, pole = nothing)
         r,
         quality_factor(r),
         (real(r.ω) - c.ω) / c.ω,
-        (; history..., constraint = (real.(history.ω₀) .- c.ω) ./ c.ω),
+        (; history..., detuning = (real.(history.ω₀) .- c.ω) ./ c.ω),
         code,
         used,
     )

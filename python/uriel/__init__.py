@@ -376,8 +376,8 @@ class CavityResult:
     eps: permittivity, an array of grid.shape.
     p: design variables; pass them as p0 to continue a run.
     resonance: the mode.
-    constraint: relative detuning (Re omega_0 - omega) / omega.
-    history: arrays "value", "omega" and "constraint", one entry per evaluation.
+    detuning: relative detuning (Re omega_0 - omega) / omega.
+    history: arrays "value", "omega" and "detuning", one entry per evaluation.
     evaluations: pole solves used.
     return_code: why the run ended, e.g. "MAXEVAL_REACHED". "OFF_TARGET" means the target frequency lies outside
         the half-width of the resonance.
@@ -388,7 +388,7 @@ class CavityResult:
     eps: np.ndarray
     p: np.ndarray
     resonance: Resonance
-    constraint: float
+    detuning: float
     history: dict
     evaluations: int
     return_code: str
@@ -407,11 +407,11 @@ class CavityResult:
             eps=_array(getattr(r, "ε")),
             p=_array(r.p),
             resonance=Resonance._from_julia(r.resonance),
-            constraint=float(r.constraint),
+            detuning=float(r.detuning),
             history={
                 "value": _array(r.history.value),
                 "omega": _array(getattr(r.history, "ω₀")),
-                "constraint": _array(r.history.constraint),
+                "detuning": _array(r.history.detuning),
             },
             evaluations=int(r.evaluations),
             return_code=str(r.return_code),

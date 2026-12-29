@@ -224,7 +224,7 @@ end
             @test 300 <= b.evaluations <= 301 && b.return_code == :MAXEVAL_REACHED
             ρ = Uriel.Design.projected_density(Uriel.Optimize._binary(c).design, b.p)
             @test count(x -> 0 < x < 1, ρ) < length(ρ) / 2     # binary up to interface pixels
-            @test b.value > 0 && abs(b.constraint) <= 1 / 2b.Q     # on target: within the half-width
+            @test b.value > 0 && abs(b.detuning) <= 1 / 2b.Q     # on target: within the half-width
         end
     end
 end

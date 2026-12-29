@@ -52,7 +52,7 @@ If the binary stage ends before the budget, the same starts again from the best 
 - **Assumes** a filtered design. Without a filter the ``β = ∞`` map has no gradient, and the function throws an error.
 - **Cost**: `maxeval` counts pole solves over all stages, as in `optimize_gray`.
 - **Fails** when the budget ends while ``β`` is still low: the design is then made binary at once, which can destroy the resonance. The result then has a low ``Q`` and may be off target; check
-  `result.constraint`, the relative detuning, and increase `maxeval` or change the start.
+  `result.detuning`, the relative detuning, and increase `maxeval` or change the start.
 - **Depends on the start.** Try several.
 
 Measured results in 2D and 3D are in
