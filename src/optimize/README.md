@@ -92,7 +92,7 @@ Of the designs on target (|δ| ≤ Γ), the one with the highest LDOS at ω itse
 subpixel-smoothed). Each stage begins by moving the resonance back onto the target and ends when progress slows. Then β doubles. Above β = 1000 the next
 step is β = ∞, and the binary design gets the rest of the budget, at least 10 solves.
 
-**Compared with version 0.5.1**, which maximized an averaged LDOS, returned to the target after every step and cycled between gray and binary. LDOS
+**Compared with version 0.5.1**, the last development version, which maximized an averaged LDOS, returned to the target after every step and cycled between gray and binary. LDOS
 at exactly ω (ratio new / old, geometric mean, 95 % interval) at 3000 pole solves, from equal random starts that played no part in choosing the method:
 
 | problem | starts | LDOS ratio |
