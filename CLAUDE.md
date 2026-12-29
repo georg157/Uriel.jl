@@ -46,8 +46,8 @@ replaces it with the pole-matched objective (`optimize_gray`, `optimize_binary`)
 2. **Files inside a folder have no cycles either:** file f depends on g when f uses a name first
    defined in g (adding methods to g's function counts). Types used in signatures or fields must be
    included before their use.
-3. **Docs:** every folder of code has a README.md (humans who know Maxwell's equations: what problem it solves, how, an
-   example that runs, limitations) and a CLAUDE.md (agents: context, rules with reasons, tests, common changes). Each
+3. **Docs:** every folder in `DOC_DIRS` (`test/architecture.jl`) has a README.md (humans who know Maxwell's
+   equations: what problem it solves, how, an example that runs, limitations) and a CLAUDE.md (agents: context, rules with reasons, tests, common changes). Each
    CLAUDE.md links ↑ to its parent's only, and the parent links ↓ to it. All relative links resolve.
    `.github/` has neither: GitHub would show a README there on the front page instead of the root one.
 4. Core code never depends on `examples/` or `benchmark/`, and never on plotting.
