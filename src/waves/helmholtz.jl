@@ -41,8 +41,7 @@ mass_vjp(p::ScalarHelmholtz, ε, a, c) = _compensated_slope.(vec(ε), p.wave_spe
 
 mass_matrix_is_diagonal(::ScalarHelmholtz) = true
 function mass_diagonal(p::ScalarHelmholtz, ε)
-    length(ε) == length(p.grid) ||
-        throw(DimensionMismatch("ε has $(length(ε)) values, the grid has $(length(p.grid)) nodes"))
+    _on_nodes(p, ε) || throw(DimensionMismatch("ε has $(length(ε)) values, the grid has $(length(p.grid)) nodes"))
     _compensated.(vec(ε), p.wave_speed_constant)
 end
 

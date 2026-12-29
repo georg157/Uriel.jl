@@ -14,6 +14,7 @@ jl.seval("import Uriel")
 _U = jl.Uriel
 _to_julia = jl.seval("x -> Array(x)")
 _to_symbols = jl.seval("x -> Tuple(Symbol(s) for s in x)")
+_to_matrix = jl.seval("x -> Matrix{Float64}(x)")
 # a Python callback, called with plain numbers, whose answer Julia needs as a given type
 _callback = jl.seval("(f, T) -> (x...) -> PythonCall.pyconvert(T, f(x...))")
 
@@ -41,8 +42,23 @@ def _vector(x, dtype):
     return _to_julia(np.asarray(x, dtype=dtype).reshape(-1, order="F"))
 
 
+def _field(grid, x, dtype):
+    """A Julia vector from an array of grid.shape, or from a vector that is in Julia's order already."""
+    if np.ndim(x) > 1 and np.shape(x) != grid.shape:
+        raise ValueError(f"the array has shape {np.shape(x)}, the grid {grid.shape}")
+    return _vector(x, dtype)
+
+
 def _mask(x):
-    return _to_julia(np.asarray(x, dtype=bool))
+    if np.asarray(x).dtype != bool:
+        raise ValueError("a mask must be an array of True and False")
+    return _to_julia(np.asarray(x))
+
+
+def _symmetries(x):
+    """One or several names and orthogonal matrices, as a Julia tuple."""
+    x = [x] if isinstance(x, str) or (isinstance(x, np.ndarray) and x.ndim == 2) else x
+    return tuple(jl.Symbol(s) if isinstance(s, str) else _to_matrix(np.asarray(s, dtype=float)) for s in x)
 
 
 def _point(x):
@@ -276,7 +292,8 @@ class DesignRegion(_Wrapper):
     eps_min, eps_max: the two materials. A positive imaginary part is loss.
     filter_radius: radius of the conic filter; 0 turns it off.
     projection: a TanhProjection, or None.
-    symmetry: "mirror_x", "mirror_y", "mirror_z" ("mirror" in 1D), a rotation "c2", "c3", ..., or a tuple of them.
+    symmetry: "mirror_x", "mirror_y", "mirror_z" ("mirror" in 1D), a rotation "c2", "c3", ..., an orthogonal matrix as
+        a NumPy array, or a tuple of them.
     fixed_solid, fixed_void: masks of nodes held at eps_max or eps_min.
     """
 
@@ -285,15 +302,13 @@ class DesignRegion(_Wrapper):
         if np.ndim(eps_background) == 0:
             background = complex(eps_background)
         else:
-            if np.shape(eps_background) != grid.shape:
-                raise ValueError(f"eps_background has shape {np.shape(eps_background)}, the grid {grid.shape}")
-            background = _vector(eps_background, complex)
+            background = _field(grid, eps_background, complex)
         kwargs = {
             "ε_background": background,
             "ε_min": complex(eps_min),
             "ε_max": complex(eps_max),
             "filter_radius": filter_radius,
-            "symmetry": _to_symbols((symmetry,) if isinstance(symmetry, str) else tuple(symmetry)),
+            "symmetry": _symmetries(symmetry),
         }
         kwargs.update(
             _given(
@@ -327,7 +342,7 @@ class CavityProblem(_Wrapper):
 
     def __init__(self, physics, design, source, omega, *, normalize=True, symmetry_reduction=True):
         source = np.asarray(source)
-        source = _vector(source, complex if np.iscomplexobj(source) else float)
+        source = _field(design.grid, source, complex if np.iscomplexobj(source) else float)
         super().__init__(
             _U.CavityProblem(physics._jl, design._jl, source, float(omega),
                              normalize=normalize, symmetry_reduction=symmetry_reduction)
@@ -418,9 +433,9 @@ def optimize_gray(problem, p0, *, maxeval=1000, leave=None, verbose=False):
 
     leave: function leave(ldos, evaluations, resonant) -> bool that can end the run early.
     """
-    leave = None if leave is None else _callback(leave, jl.Bool)
+    stop = None if leave is None else _callback(lambda *args: bool(leave(*args)), jl.Bool)
     r = _U.optimize_gray(
-        problem._jl, _vector(p0, float), maxeval=int(maxeval), verbose=verbose, **_given(leave=leave)
+        problem._jl, _vector(p0, float), maxeval=int(maxeval), verbose=verbose, **_given(leave=stop)
     )
     return CavityResult._from_julia(r)
 
@@ -430,13 +445,13 @@ def optimize_gray(problem, p0, *, maxeval=1000, leave=None, verbose=False):
 
 def ldos(physics, eps, omega, source):
     """Local density of states of `source` for the permittivity eps, not normalized to vacuum."""
-    return float(_U.ldos(physics._jl, _vector(eps, complex), omega, _vector(source, complex)))
+    return float(_U.ldos(physics._jl, _field(physics.grid, eps, complex), omega, _field(physics.grid, source, complex)))
 
 
 def resonance(physics, eps, omega_guess, *, x0=None, tol=1e-8):
     """The mode whose frequency is closest to omega_guess. x0: start vector, for example the source."""
     kwargs = _given(x0=None if x0 is None else _vector(x0, complex))
-    r = _U.resonance(physics._jl, _vector(eps, complex), omega_guess, tol=tol, **kwargs)
+    r = _U.resonance(physics._jl, _field(physics.grid, eps, complex), omega_guess, tol=tol, **kwargs)
     return Resonance._from_julia(r)
 
 

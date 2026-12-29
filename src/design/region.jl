@@ -71,6 +71,9 @@ function DesignRegion(
     size(mask) == size(g) || throw(DimensionMismatch("mask size $(size(mask)) ≠ grid size $(size(g))"))
     mask = BitArray(mask)
     εbg = ε_background isa Number ? fill(ComplexF64(ε_background), length(g)) : ComplexF64.(vec(ε_background))
+    ε_background isa Union{Number, AbstractVector} ||
+        size(ε_background) == size(g) ||
+        throw(DimensionMismatch("ε_background has size $(size(ε_background)), the grid $(size(g))"))
     length(εbg) == length(g) || throw(DimensionMismatch("ε_background has wrong length"))
     for (fixed, value) in ((fixed_solid, ε_max), (fixed_void, ε_min))
         fixed === nothing && continue

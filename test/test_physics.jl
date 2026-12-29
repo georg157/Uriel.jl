@@ -81,3 +81,19 @@ vacuum_ldos(ScalarHelmholtz(gg; ω_pml = ω), ω, point_source(gg, center(gg))))
         point_source(g, center(g)),
     )
 end
+
+@testset "an array with swapped axes is refused" begin
+    g = Grid((1.5, 1.0); resolution = 8)
+    waves = (
+        ScalarHelmholtz(g; ω_pml = 6.0),
+        TEHelmholtz(g; ω_pml = 6.0),
+        Elasticity2D(g; ω_pml = 6.0, modulus = (x -> x, one), density = (x -> x, one)),
+    )
+    for wave in waves
+        ε, b = ones(size(g)), ones(ComplexF64, Uriel.Waves.system_size(wave))
+        @test ldos(wave, ε, 6.0, b) == ldos(wave, vec(ε), 6.0, b)
+        @test_throws DimensionMismatch ldos(wave, permutedims(ε), 6.0, b)
+        @test_throws DimensionMismatch resonance(wave, permutedims(ε), 6.0)
+    end
+    @test_throws DimensionMismatch DesignRegion(g, box_mask(g, 0.5); ε_background = ones(reverse(size(g))))
+end

@@ -51,7 +51,12 @@ end
 # `ScalarWave` and `Elasticity2D` take their material as one ε per node, or as `material` gives it for a design:
 # [θ; m on the nodes]. For an ε per node they define the head of θ, `_node_stiffness` (the rest is 0: no surfaces),
 # its VJP, and the pair (m, m′) of functions, `_node_mass`.
-_on_nodes(p, ε) = length(ε) == length(p.grid)
+function _on_nodes(p, ε)
+    ndims(ε) == 1 ||
+        size(ε) == size(p.grid) ||
+        throw(DimensionMismatch("ε has size $(size(ε)), the grid $(size(p.grid))"))
+    length(ε) == length(p.grid)
+end
 _n_coefficients(p) = size(_linear_stiffness(p).Φ, 2)
 function _node_stiffness end
 function _node_stiffness_vjp end

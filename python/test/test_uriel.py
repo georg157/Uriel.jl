@@ -153,7 +153,7 @@ def test_leave_callback(problem, p0):
 
     def leave(ldos, evaluations, resonant):
         calls.append((ldos, evaluations, resonant))
-        return len(calls) == 3
+        return np.bool_(len(calls) == 3)
 
     full, short = (uriel.optimize_gray(problem, p0, maxeval=60, leave=f) for f in (None, leave))
     assert len(calls) == 3
@@ -220,6 +220,30 @@ def test_julia_errors_reach_python(grid):
         uriel.DesignRegion(grid, np.zeros(grid.shape, bool))
     with pytest.raises(Exception, match="unknown linear solver"):
         uriel.set_linear_solver("nonsense")
+
+
+def test_wrong_arrays_are_refused(grid):
+    physics, source = uriel.ScalarHelmholtz(grid, omega_pml=omega), uriel.point_source(grid, (0.6, 0.4))
+    eps = np.ones(grid.shape)
+    assert uriel.ldos(physics, eps, omega, source) == uriel.ldos(physics, eps.ravel(), omega, source)
+    with pytest.raises(ValueError, match="shape"):
+        uriel.ldos(physics, eps.T, omega, source)
+    with pytest.raises(ValueError, match="shape"):
+        uriel.resonance(physics, eps.T, omega)
+    with pytest.raises(ValueError, match="shape"):
+        uriel.ldos(physics, eps, omega, source.reshape(grid.shape, order="F").T)
+    with pytest.raises(ValueError, match="mask"):
+        uriel.DesignRegion(grid, np.full(grid.shape, 0.2))
+
+
+def test_symmetry_as_a_matrix(grid):
+    mask, flip = uriel.box_mask(grid, (0.9, 0.5)), np.array([[1, 0], [0, -1]])
+    p = np.random.default_rng(0).random(mask.sum() // 2)
+    for given, name in ((flip, "mirror_y"), ([flip], ["mirror_y"])):
+        eps = [uriel.permittivity(uriel.DesignRegion(grid, mask, symmetry=s), p) for s in (given, name)]
+        np.testing.assert_array_equal(*eps)
+    both = [uriel.DesignRegion(grid, mask, symmetry=s) for s in (("mirror_x", flip), ("mirror_x", "mirror_y"))]
+    assert len(both[0]) == len(both[1]) == mask.sum() // 4
 
 
 def test_fine_box():
