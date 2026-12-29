@@ -1,7 +1,7 @@
 # Condensation: eliminate, once, every unknown the design cannot reach.
 
 """
-    Condensed(prob, design, ω, Γ, b; tol=1e-10)
+    Condensed(prob, design, ω, Γ, b; tol=1e-12)
 
 `prob` restricted to the unknowns `keep` that the `design` (or the source `b`) touches, with
 the rest of the grid (air, fixed structures, PML) eliminated. With λ = ω² and the exterior E
@@ -11,14 +11,15 @@ fixed, `A(λ)x = b` on `keep` reads
 
 `Σ` does not depend on the design, and it is nonzero only between the unknowns next to the
 exterior (the `rim`). It is needed only from ω − Γ to ω + Γ, where the optimizer evaluates the
-LDOS, and is smooth there: it is sampled at a few points and interpolated by a polynomial in λ. Points are added until the polynomial predicts the next sample to `tol`.
+LDOS: it is sampled at a few points and interpolated by a rational function of λ (`_interpolate`). Points are added until it
+predicts two samples in a row to `tol`. Its poles take care of the exterior's own resonances, which in 3D lie close by.
 
 `R` is complex symmetric but no longer linear in λ: `−R′` plays the part of the mass
 (`_mass_times`), and `½Σ″` corrects the third pole solve (`_curvature_times`). All
-derivatives are those of the polynomial, so objective and gradient agree to rounding.
+derivatives are those of the interpolant, so objective and gradient agree to rounding.
 
 In 3D about a tenth of the unknowns remain. If a sharp resonance of the exterior sits so close
-to ω that no short polynomial fits, every unknown is kept: slower, but still exact. See
+to ω that 30 samples are not enough, every unknown is kept: slower, but still exact. See
 `condense`.
 """
 struct Condensed{P <: AbstractResonanceProblem} <: AbstractResonanceProblem
@@ -32,13 +33,14 @@ struct Condensed{P <: AbstractResonanceProblem} <: AbstractResonanceProblem
     rim::Vector{Int}                            # kept unknowns next to the exterior
     lower::Vector{Int}                          # positions in R of the lower triangle of rim × rim ...
     upper::Vector{Int}                          # ... and of its mirror image
-    nodes::Vector{ComplexF64}                   # sample points λ
-    Σ::Matrix{ComplexF64}                       # divided differences of Σ (a column each, lower triangle)
+    nodes::Vector{ComplexF64}                   # sample points λ, the first ω² ...
+    weights::Vector{ComplexF64}                 # ... and their weights in the interpolant
+    Σ::Matrix{ComplexF64}                       # the samples of Σ (a column each, lower triangle)
     Σ1::Vector{ComplexF64}                      # Σ′ and Σ″/2 at ω²
     Σ2::Vector{ComplexF64}
 end
 
-function Condensed(prob::AbstractResonanceProblem, design::DesignRegion, ω::Real, Γ::Real, b; tol = 1e-10)
+function Condensed(prob::AbstractResonanceProblem, design::DesignRegion, ω::Real, Γ::Real, b; tol = 1e-12)
     # the entries of A that move with the design: compare two generic designs
     ε0, moves = material(prob, design, zeros(length(design))), _design_entries(prob, design)
     ε(s) = (e = copy(ε0); e[moves] .+= [1 + mod(s * i, 1) for i in eachindex(moves)]; e)
@@ -59,9 +61,9 @@ function Condensed(prob::AbstractResonanceProblem, design::DesignRegion, ω::Rea
     if fit === nothing
         @warn "a sharp resonance outside the design sits near ω: solving on the whole grid"
         keep, rim = collect(1:size(A, 1)), Int[]
-        fit = [ComplexF64(ω^2)], zeros(ComplexF64, 0, 1)
+        fit = [ComplexF64(ω^2)], ones(ComplexF64, 1), zeros(ComplexF64, 0, 1)
     end
-    nodes, Σ = fit
+    nodes, weights, Σ = fit
 
     small = _restrict(prob, keep)
     inner, at = small === nothing ? (prob, keep) : (small, collect(eachindex(keep)))
@@ -79,8 +81,9 @@ function Condensed(prob::AbstractResonanceProblem, design::DesignRegion, ω::Rea
     slot(i, j) = (r = nzrange(pattern, j); first(r) - 1 + searchsortedfirst(view(rowvals(pattern), r), i))
     lower = Int[slot(rim[i], rim[j]) for j in 1:nr for i in j:nr]
     upper = Int[slot(rim[j], rim[i]) for j in 1:nr for i in j:nr]
-    _, d1, d2 = _newton_basis(nodes, ω^2)
-    Condensed(inner, Float64(ω), keep, at, pattern, from, slot.(I, J), rim, lower, upper, nodes, Σ, Σ * d1, Σ * d2)
+    _, d1, d2 = _rational_basis(nodes, weights, ω^2)
+    Σ1, Σ2 = Σ * d1, Σ * d2
+    Condensed(inner, Float64(ω), keep, at, pattern, from, slot.(I, J), rim, lower, upper, nodes, weights, Σ, Σ1, Σ2)
 end
 
 # Σ(ω²) between the unknowns `rim`: its lower triangle, column by column
@@ -103,38 +106,65 @@ function _eliminated(backend, A, n, old = nothing; batch = 64)
 end
 _discard(old) = nothing
 
-# Newton interpolation of f(λ), λ = (ω + Γt)², on t ∈ [−1, 1] at Leja points (each new point
-# is the one farthest, in the product sense, from the earlier ones; the first is t = 0).
-# `nothing` if 30 points are not enough.
+# Rational interpolation of f(λ), λ = (ω + Γt)², on t ∈ [−1, 1] at Leja points (each new point is the one farthest, in the
+# product sense, from the earlier ones; the first is t = 0). f(λ) ≈ Σⱼ cⱼ(λ) f(λⱼ), with cⱼ of `_rational_basis`. This is
+# minimal rational interpolation (Pradovera, SIAM J. Numer. Anal., 2020, doi:10.1137/19M1269695). Stops when two samples in a row
+# were predicted to `tol`: one alone can miss a narrow resonance between the points. `nothing` if 30 points are not enough.
 function _interpolate(f, ω, Γ, tol)
     λ(t) = ComplexF64(ω + Γ * t)^2
     grid = range(-1, 1, 1025)
     ts, nodes = [0.0], [λ(0.0)]
     Σ = reshape(f(nodes[1]), :, 1)
     scale = norm(Σ)
-    scale == 0 && return nodes, Σ
+    w = ones(ComplexF64, 1)
+    scale == 0 && return nodes, w, Σ
+    predicted = 0
     while length(nodes) < 30
         push!(ts, argmax(t -> prod(abs(t - s) for s in ts), grid))
-        n = first(_newton_basis([nodes; 0], λ(ts[end])))
-        miss = f(λ(ts[end])) - Σ * n[1:(end - 1)]
-        push!(nodes, λ(ts[end]))
-        Σ = hcat(Σ, miss ./ n[end])
-        norm(miss) <= tol * scale && return nodes, Σ
+        z = λ(ts[end])
+        sample, k = f(z), eachindex(w)
+        miss = norm(sample - Σ[:, k] * first(_rational_basis(nodes[k], w, z)))
+        push!(nodes, z)
+        Σ = hcat(Σ, sample)
+        w = _weights(nodes, Σ)
+        predicted = miss <= tol * scale ? predicted + 1 : 0
+        predicted == 2 && return nodes[eachindex(w)], w, Σ[:, eachindex(w)]
     end
     nothing
 end
 
-# Values, first derivatives and halved second derivatives at λ of the Newton polynomials
-# 1, (λ−λ₁), (λ−λ₁)(λ−λ₂), …
-function _newton_basis(nodes, λ)
-    n, d, h = ComplexF64[1], ComplexF64[0], ComplexF64[0]
-    for z in nodes[1:(end - 1)]
-        a = λ - z
-        push!(h, a * h[end] + d[end])
-        push!(d, a * d[end] + n[end])
-        push!(n, a * n[end])
+# The weights of all samples but the last, with which the interpolant comes closest to the last one. A small exterior leaves a
+# choice: of all weights that fit to the rounding error of the samples, the ones closest to those of polynomial interpolation.
+# Others put poles between the points.
+function _weights(nodes, Σ)
+    m = length(nodes) - 1
+    apart = nodes[end] .- view(nodes, 1:m)
+    slopes = (Σ[:, end] .- view(Σ, :, 1:m)) ./ transpose(apart)
+    rounding = 10 * eps() * norm(view(Σ, :, 1)) / minimum(abs, apart)
+    _, s, V = svd!(qr!(slopes).R; full = true)
+    fits = V[:, (min(count(>(rounding), s), m - 1) + 1):end]
+    polynomial =
+        [1 / prod((nodes[j] - nodes[k]) / nodes[1] for k in 1:m if k != j; init = one(eltype(nodes))) for j in 1:m]
+    normalize!(fits * (fits' * polynomial))
+end
+
+# cⱼ(λ) = wⱼ Πₖ(λ − λₖ) / Σᵢ wᵢ Πₖ(λ − λₖ), with k ≠ j above and k ≠ i below: values, first derivatives and halved second
+# derivatives. cⱼ is 1 at λⱼ and 0 at the other nodes.
+function _rational_basis(nodes, weights, λ)
+    c = zeros(ComplexF64, length(nodes), 3)
+    for j in eachindex(nodes)
+        v, d, h = weights[j], 0.0im, 0.0im
+        for k in eachindex(nodes)
+            k == j && continue
+            a = λ - nodes[k]
+            v, d, h = a * v, a * d + v, a * h + d
+        end
+        c[j, :] .= (v, d, h)
     end
-    n, d, h
+    q, q′, q″ = sum(c; dims = 1)
+    v = c[:, 1] ./ q
+    d = (c[:, 2] .- q′ .* v) ./ q
+    v, d, (c[:, 3] .- q′ .* d .- q″ .* v) ./ q
 end
 
 parameter_length(p::Condensed) = parameter_length(p.inner)
@@ -146,7 +176,7 @@ function system_matrix(p::Condensed, ε, ω)
     @inbounds for (f, t) in zip(p.from, p.to)
         R.nzval[t] = A.nzval[f]
     end
-    s = ω == p.ω ? view(p.Σ, :, 1) : p.Σ * first(_newton_basis(p.nodes, ω^2))
+    s = ω == p.ω ? view(p.Σ, :, 1) : p.Σ * first(_rational_basis(p.nodes, p.weights, ω^2))
     @inbounds for q in eachindex(s)
         l, u = p.lower[q], p.upper[q]
         R.nzval[l] -= s[q]
@@ -177,7 +207,7 @@ end
 
 # −R′(λ) x, and ½Σ″(ω²) x
 function _mass_times(p::Condensed, ε, x, ω = p.ω)
-    s = ω == p.ω ? p.Σ1 : p.Σ * _newton_basis(p.nodes, ω^2)[2]
+    s = ω == p.ω ? p.Σ1 : p.Σ * _rational_basis(p.nodes, p.weights, ω^2)[2]
     _add_rim!(_mass_times(p.inner, ε, _lift(p, x))[p.at], p, s, x)
 end
 _curvature_times(p::Condensed, x) = _add_rim!(zeros(ComplexF64, length(x)), p, p.Σ2, x)

@@ -37,10 +37,12 @@ end
 end
 
 @testset "default linear solver" begin
-    # UMFPACK is the default, also with Pardiso installed, and stays after an error
+    # Pardiso on one thread where there is MKL, and an error changes nothing
+    default = Uriel.Solve._FACTORIZE[]
+    @test default === (Uriel.Solve.Pardiso.mkl_is_available() ? Uriel.Solve.Backend(1) : Uriel.Solve._umfpack)
     @test_throws ArgumentError set_linear_solver!(:nonsense)
     Uriel.Solve.Pardiso.mkl_is_available() || @test_throws "needs MKL" set_linear_solver!(:pardiso)
-    @test Uriel.Solve._FACTORIZE[] === Uriel.Solve._umfpack
+    @test Uriel.Solve._FACTORIZE[] === default
 end
 
 # There is no MKL for macOS
@@ -52,6 +54,7 @@ Uriel.Solve.Pardiso.mkl_is_available() && @testset "linear solver backends (UMFP
     p1, p2 = rand(rng, length(design)), rand(rng, length(design))
     ε1, ε2 = permittivity(design, p1), permittivity(design, p2)
     b = ComplexF64.(c.source)
+    default = Uriel.Solve._FACTORIZE[]
     direct(ε, w) = lu(system_matrix(c.physics, ε, w)) \ b
     @test set_linear_solver!(:pardiso; threads = 2) == :pardiso
     try
@@ -69,6 +72,6 @@ Uriel.Solve.Pardiso.mkl_is_available() && @testset "linear solver backends (UMFP
         ru = optimize_gray(c, fill(0.5, length(design)); maxeval = 30)
         @test rp.value ≈ ru.value rtol = 1e-6
     finally
-        set_linear_solver!(:umfpack)
+        Uriel.Solve._FACTORIZE[] = default
     end
 end

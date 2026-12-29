@@ -82,9 +82,13 @@ end
 _has_static_fields(::Maxwell3D) = true
 # (K, M's map) on their common pattern. θ = [ε_edges; T_yz; T_xz; T_xy], or [ε_edges; T_rz] on a cylindrical grid
 _n_tensor_entries(p::Maxwell3D{N}) where {N} = length(_axis_pairs(Val(N))) * length(p.grid)
-function _matrices_uncached(p::Maxwell3D{D}) where {D}
+# With `P`, those of `P * x`: PᵀKP and PᵀMP, without forming the full ones, which are several times larger.
+function _matrices_uncached(p::Maxwell3D{D}, P = sparse(1.0I, system_size(p), system_size(p))) where {D}
     n, N = system_size(p), length(p.grid)
-    rows, cols, coef, vals = collect(1:n), collect(1:n), collect(1:n), copy(p.Λ)
+    orbit, sign = _orbits(P)
+    coef = findall(>(0), orbit)
+    rows, vals = orbit[coef], p.Λ[coef]
+    cols = copy(rows)
     q = sqrt.(p.Λ)
     nodes = sparse(transpose(p.average))
     edges = zeros(Int, 2, 3, N)                              # the two edges of each component at a node
@@ -95,14 +99,16 @@ function _matrices_uncached(p::Maxwell3D{D}) where {D}
     end
     for (k, (a, b)) in enumerate(_axis_pairs(Val(D))), I in 1:N
         for (c, c′) in ((a, b), (b, a)), i in view(edges, :, c, I), j in view(edges, :, c′, I)
-            push!(rows, i)
-            push!(cols, j)
+            (orbit[i] == 0 || orbit[j] == 0) && continue
+            push!(rows, orbit[i])
+            push!(cols, orbit[j])
             push!(coef, n + (k - 1) * N + I)
-            push!(vals, -q[i] * q[j] / 4)
+            push!(vals, -sign[i] * sign[j] * q[i] * q[j] / 4)
         end
     end
-    K = SparseMatrixCSC{ComplexF64, Int}(transpose(p.curl) * spdiagm(0 => p.μinv) * p.curl)
-    M = LinearMatrix(n, rows, cols, coef, vals, n + _n_tensor_entries(p); also = K)
+    curl = p.curl * P
+    K = SparseMatrixCSC{ComplexF64, Int}(transpose(curl) * spdiagm(0 => p.μinv) * curl)
+    M = LinearMatrix(size(P, 2), rows, cols, coef, vals, n + _n_tensor_entries(p); also = K)
     _on_pattern(K, M.pattern), M
 end
 function _matrices(p::Maxwell3D)

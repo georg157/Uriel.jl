@@ -286,6 +286,20 @@ Uriel.Waves.mass_vjp(g::GeneralMass, a...) = Uriel.Waves.mass_vjp(g.P, a...)
             @test ldos(q.condensed, ε, ωc, c.source[q.condensed.keep]) ≈ ldos(c.physics, ε, ωc, c.source) rtol = 1e-8
         end
     end
+    @testset "small designs are condensed too" begin     # fewer couplings than samples: the fit is not unique
+        g1 = Grid(4.0; resolution = 30)
+        g2 = Grid((1.2, 1.2); resolution = 10, dpml = 0.4)
+        for c in (
+            CavityProblem(g1, DesignRegion(g1, box_mask(g1, 1.0); ε_max = 6), point_source(g1, center(g1)), ω),
+            CavityProblem(g2, region(g2, (0.4, 0.4)), point_source(g2, center(g2)), ω),
+        )
+            q = condense(c).condensed
+            @test system_size(q) < system_size(c.physics) / 3
+            ε = permittivity(c.design, fill(0.5, length(c.design)))
+            pole(prob, b) = source_pole(prob, ε, ω, b; c.near_field)[1]
+            @test pole(q, c.source[q.keep]) ≈ pole(c.physics, c.source) rtol = 1e-9
+        end
+    end
     @testset "field at the resonance in the span of the pole's fields" begin
         c = last(cases[1])
         q = condense(c).condensed

@@ -24,6 +24,10 @@ this before touching a factorization, a gradient formula or `Condensed`.
   pattern: symbolic analysis is reused).
 - `Condensed.inner` holds only the kept unknowns (`Restricted`) when K is fixed and M linear in ε
   (`_mass_map`); a new physics of that kind should define `_mass_map` to get it.
+- `_interpolate` is rational. A polynomial gave up in 5 of 18 small 3D boxes over a quarter of the range, and every step then solved
+  the whole grid. Do not refit less, stop after one predicted sample or widen `_reach`: the pole's error grows from 5e-9 to 3e-6 and more.
+- `_matrices_uncached(p, P)` forms the reduced matrices of `Maxwell3D` directly. Never form the full ones first: twice the memory
+  and three times the time.
 - A factorization of a condensed matrix passes `dense_block = true` (`_factor(::Condensed, ...)`):
   Pardiso then orders by minimum degree, 1.2–2× faster there and 2× slower on full grids.
 - Get the `ε` of a design from `material(physics, design, p)`, never from `permittivity`: they differ unless
@@ -44,7 +48,7 @@ this before touching a factorization, a gradient formula or `Condensed`.
   iterative refinement runs only when it had to perturb a pivot.
 - `set_linear_solver!(:pardiso)` sets BLAS to one thread: with MKL's threads on top of
   OpenBLAS's, the same runs were 3× slower.
-- UMFPACK stays the default: Pardiso takes every core, and needs MKL (x86-64 Linux or Windows). Import only
+- Pardiso on one thread is the default (`__init__` in `Solve.jl`), UMFPACK where there is no MKL. Import only
   the names needed from it: it exports `solve`.
 - `ldos_bound` with a `q_bandwidth` works at a *complex* frequency (`complex_frequency`): keep frequencies generic (`Number`), never `Real`.
 - `SymmetryReduced` (symmetry_reduced.jl): `ε` keeps its full-grid length (`parameter_length`), while

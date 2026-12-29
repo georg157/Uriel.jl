@@ -28,6 +28,15 @@ function LinearMatrix(n::Integer, rows, cols, coef, vals, nθ::Integer; also = s
     LinearMatrix(pattern, copy(rv), J, sparse(slot, coef, vals, nnz(pattern), nθ))
 end
 
+# The column and the value of the one entry ±1 that each row of `P` has, 0 for a row without
+function _orbits(P)
+    orbit, sign = zeros(Int, size(P, 1)), zeros(size(P, 1))
+    for o in axes(P, 2), k in nzrange(P, o)
+        orbit[rowvals(P)[k]], sign[rowvals(P)[k]] = o, nonzeros(P)[k]
+    end
+    orbit, sign
+end
+
 _assemble(L::LinearMatrix, θ) =
     SparseMatrixCSC(size(L.pattern)..., copy(L.pattern.colptr), copy(L.pattern.rowval), L.Φ * θ)
 

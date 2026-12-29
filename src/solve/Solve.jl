@@ -16,7 +16,8 @@ using ..Waves:
     _assemble,
     _matrices_uncached,
     _n_coefficients,
-    _on_pattern
+    _on_pattern,
+    _orbits
 # the smaller problems are wave problems too: they add their own methods to these
 import ..Waves:
     _bilinear_vjp,
@@ -61,6 +62,9 @@ include("material.jl")
 include("restricted.jl")
 include("condense.jl")
 include("pardiso.jl")
+
+# the faster solver where there is one, on one thread, so that several runs share a machine
+__init__() = Pardiso.mkl_is_available() && set_linear_solver!(:pardiso; threads = 1)
 
 export ldos, resonance, quality_factor, set_linear_solver!
 

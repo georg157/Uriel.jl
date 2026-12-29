@@ -37,9 +37,7 @@ function SymmetryReduced(prob::AbstractResonanceProblem, P::SparseMatrixCSC)
     P = sparse(Float64.(P))
     size_of_orbits = vec(sum(abs2, P; dims = 1))
     if prob isa Maxwell3D        # the full K and M are not kept: they are several times larger than the reduced ones
-        Kf, Mf = _matrices_uncached(prob)
-        M = _reduced_linear_stiffness(Mf, P; also = transpose(P) * Kf * P)
-        K = _on_pattern(transpose(P) * Kf * P, M.pattern)
+        K, M = _matrices_uncached(prob, P)
         return SymmetryReduced(prob, P, P .^ 2, K, nothing, size_of_orbits, M)
     end
     _can_be_reduced(prob) ||
@@ -55,10 +53,7 @@ _can_be_reduced(p::AbstractResonanceProblem) =
 # PᵀK(ε)P as a map of θ: each row of P has at most one ±1, so the full entry (i, j) goes to
 # the orbits (o_i, o_j) with sign s_i s_j
 function _reduced_linear_stiffness(L::LinearMatrix, P; also = spzeros(size(P, 2), size(P, 2)))
-    orbit, sign = zeros(Int, size(P, 1)), zeros(size(P, 1))
-    for o in 1:size(P, 2), k in nzrange(P, o)
-        orbit[rowvals(P)[k]], sign[rowvals(P)[k]] = o, nonzeros(P)[k]
-    end
+    orbit, sign = _orbits(P)
     rows, cols, coef, vals = Int[], Int[], Int[], ComplexF64[]
     Φ = L.Φ
     for f in 1:size(Φ, 2), k in nzrange(Φ, f)

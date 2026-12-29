@@ -31,7 +31,7 @@ CavityProblem(physics::AbstractResonanceProblem, design::DesignRegion, source, �
     CavityProblem(physics, design, source, ω, ldos_scale, near_field, nothing)
 
 """
-    condense(problem::CavityProblem; tol=1e-10) -> CavityProblem
+    condense(problem::CavityProblem; tol=1e-12) -> CavityProblem
 
 The same problem with everything outside the design eliminated once ([`Condensed`](@ref)), so
 that every step of the optimizers factorizes only the unknowns the design touches. LDOS and
@@ -41,7 +41,7 @@ factorizations of the full problem and as many solves per unknown on the rim of 
 The optimizers and [`ResonanceObjective`](@ref) do this themselves. Call it to share one set-up
 between several runs of the same problem; a condensed problem is returned as is.
 """
-function condense(c::CavityProblem; tol::Real = 1e-10)
+function condense(c::CavityProblem; tol::Real = 1e-12)
     c.condensed === nothing || return c
     q = Condensed(c.physics, c.design, c.ω, _reach(c.design), c.source; tol)
     CavityProblem(c.physics, c.design, c.source, c.ω, c.ldos_scale, c.near_field, q)
@@ -175,7 +175,6 @@ function _transit_width(d::DesignRegion)
     1 / (sqrt(high) * _extent(d.grid, d.indices))
 end
 
-# How far from the target `Condensed` holds: an eighth of Γ_t. Farther away the whole grid is solved, which changes the cost and not
-# the result. In 3D the empty space around the design has broad modes of its own, and over a wider range `Condensed` cannot
-# eliminate it (tried: Γ_t, Γ_t/2, Γ_t/4).
-_reach(d::DesignRegion) = _transit_width(d) / 8
+# How far from the target `Condensed` holds. Farther away the whole grid is solved, which changes the cost and not the result.
+# Error of the pole in a small 3D box without symmetry, worst of three designs: 5e-9 here, 3e-6 at Γ_t/2.
+_reach(d::DesignRegion) = _transit_width(d) / 4

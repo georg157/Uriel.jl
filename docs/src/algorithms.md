@@ -179,11 +179,11 @@ Only the design changes between evaluations. All unknowns that it does not touch
 \left(A_{II}(ζ) - Σ(ζ)\right) v_I = b_I, \qquad Σ(ζ) = A_{IE}\, A_{EE}(ζ)^{-1} A_{EI}, \qquad ζ = ω^2 ,
 ```
 
-with ``I`` the kept unknowns and ``E`` the eliminated ones, as in Ref. 9. ``Σ`` is interpolated in ``ζ`` between ``ω - Γ_t/8`` and ``ω + Γ_t/8``, because the objective is evaluated at a frequency that changes with
+with ``I`` the kept unknowns and ``E`` the eliminated ones, as in Ref. 9. ``Σ`` is interpolated by a rational function of ``ζ`` between ``ω - Γ_t/4`` and ``ω + Γ_t/4`` ([minimal rational interpolation](https://doi.org/10.1137/19M1269695)), because the objective is evaluated at a frequency that changes with
 the design.
 
 - **Implementation**: [`condense`](https://github.com/georg157/Uriel.jl/blob/main/src/optimize/problem.jl). The optimizers call it themselves; call `Uriel.Optimize.condense(problem)` to share the set-up between runs.
-- **Accuracy**: LDOS and gradient agree with the full problem to ``10^{-7}`` or better. The reported LDOS, resonance and ``Q`` come from the full problem.
+- **Accuracy**: LDOS and gradient agree with the full problem to about ``10^{-7}`` or better. The reported LDOS, resonance and ``Q`` come from the full problem.
 - **Measured** (3D cube, three mirrors, Pardiso on 4 threads, resolution 20, finished design): 81 900 → 8 428 unknowns, 2.7 → 0.47 s per evaluation, after a
   set-up of 35 s.
 - **Fails** when the exterior has a sharp resonance of its own near ``ω``. The package then warns and solves the full problem.
@@ -199,11 +199,10 @@ complex-symmetric Rayleigh quotient ``u^T K u / u^T M u``, whose error is quadra
 
 ### Linear solvers
 
-The default is UMFPACK [11], an unsymmetric multifrontal LU. `set_linear_solver!(:pardiso)` selects the MKL implementation of PARDISO [12], a multithreaded
-``LDL^T`` that uses ``A = A^T``. [`set_linear_solver!`](@ref) changes the choice.
+The default is the MKL implementation of PARDISO [12], an ``LDL^T`` that uses ``A = A^T``, on one thread. Where MKL does not exist it is UMFPACK [11], an
+unsymmetric multifrontal LU. [`set_linear_solver!`](@ref) changes the solver and its number of threads.
 
-- **Measured** (2D, 4 threads): factorizations 6 times faster than UMFPACK at 22 500 and 90 000 unknowns, and whole `optimize_gray` runs about 3 times faster at
-  resolution 30.
+- **Measured** (2D, one thread): whole runs take 1.8 to 1.9 times less time than with UMFPACK.
 - **Limitation**: Pardiso is available on x86-64 Linux and Windows only.
 
 ## Upper bounds

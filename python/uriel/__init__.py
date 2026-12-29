@@ -477,5 +477,5 @@ def ldos_bound(problem, *, q_bandwidth=np.inf, clusters=1, symmetric=False):
 
 
 def set_linear_solver(backend="umfpack", *, threads=None):
-    """Selects "umfpack" (default) or "pardiso" (multithreaded, x86-64 Linux and Windows)."""
+    """Selects "umfpack" or "pardiso" (x86-64 Linux and Windows; there the package starts with it, on one thread)."""
     _U.set_linear_solver_b(jl.Symbol(backend), **_given(threads=threads))

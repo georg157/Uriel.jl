@@ -3,6 +3,13 @@
 Versions follow [semantic versioning](https://semver.org): scripts that use the exported names of 1.0 keep working until 2.0. The designs that
 an optimizer finds can change in any version.
 
+## Unreleased
+
+- **Faster in 2D**: whole runs take about half the time. Pardiso, on one thread, is now the default solver on x86-64 Linux and Windows.
+- **Faster and larger in 3D**: whole runs take about a quarter less time, and applying a symmetry takes half the memory. In some 3D boxes every step solved
+  the whole grid, with a warning about a sharp resonance; those we tested no longer do.
+- Removed from `Uriel.Solve` and `Uriel.Grids`, never exported: `vacuum_ldos`, `averaged_ldos` and `nearest_index`.
+
 ## 1.0.0
 
 The first release. It solves the problem of the [Optics Express paper](https://doi.org/10.1364/OE.585517): maximize the LDOS at the resonance, with the

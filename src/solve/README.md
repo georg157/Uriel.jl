@@ -30,8 +30,7 @@ mode = resonance(wave, ε, ω)                          # the resonance nearest 
 mode.ω, quality_factor(mode)
 ```
 
-For more speed, `set_linear_solver!(:pardiso)` switches every factorization to a multithreaded solver
-([below](#pardiso)).
+For one large 3D run, `set_linear_solver!(:pardiso)` factorizes on every core ([below](#pardiso)).
 
 ## Files
 
@@ -50,18 +49,17 @@ For more speed, `set_linear_solver!(:pardiso)` switches every factorization to a
 
 ## Pardiso
 
-UMFPACK, which comes with Julia, is the default solver. MKL Pardiso is a multithreaded, complex-symmetric LDLᵀ for x86-64
-Linux and Windows. It is installed with the package and has to be selected:
+MKL Pardiso is a complex-symmetric LDLᵀ for x86-64 Linux and Windows. It is installed with the package and is the default there,
+on one thread. Elsewhere it is UMFPACK, which comes with Julia. To change it:
 
 ```julia
 using Uriel
-set_linear_solver!(:pardiso; threads = 4)    # set_linear_solver!(:umfpack) to go back
+set_linear_solver!(:pardiso; threads = 4)    # or set_linear_solver!(:umfpack)
 ```
 
-Measured on 2D problems (one optimization, 4 threads): factorizations 6× faster than
-UMFPACK at 22 500 and 90 000 unknowns, and whole `optimize_gray` runs at res 30 about 3×
-faster. On one thread, whole `optimize_binary` runs of 60 solves took 3 s against 4 s with UMFPACK in 2D (resolution 30)
-and 6 s against 12 s in 3D (resolution 16). To run several optimizations at once, give each process `threads = 1`.
+Measured on one thread, whole runs of 300 solves in 2D: 14 s against 27 s with UMFPACK for E_z at resolution 30, 25 s against 44 s
+for H_z, 19 s against 35 s for a 4λ × 4λ region at resolution 40. Four threads make one factorization at most 1.7× faster, so on
+four cores four runs at once get more done than one run on four threads.
 
 ## Symmetry reduction
 
@@ -85,7 +83,8 @@ full grid.
 Only the design changes between evaluations. [`condense(problem)`](condense.jl) eliminates
 every other unknown (air, PML) once: with λ = ω², `A(λ)x = b` becomes
 `(A_II(λ) − Σ(λ))x = b` on the unknowns the design touches, where
-`Σ(λ) = A_IE A_EE(λ)⁻¹ A_EI` does not depend on the design. The optimizers do the set-up themselves; call
+`Σ(λ) = A_IE A_EE(λ)⁻¹ A_EI` does not depend on the design. It is sampled at 10 to 20 frequencies and interpolated by a rational
+function, whose poles stand for the resonances of the empty space around the design. The optimizers do the set-up themselves; call
 `condense(problem)` to share it between runs. The reported LDOS, resonance and Q come from the
 full problem. An exterior with a sharp resonance of its own near ω is not eliminated, and a
 warning says so.

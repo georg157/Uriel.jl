@@ -5,7 +5,7 @@
 # 1.6λ cube with 0.5λ PML, 1.4λ design region, ε ∈ [1, 6] with a little loss, a z-polarized
 # electric dipole at the center. `Maxwell3D` puts E on the edges of a Yee grid (three
 # unknowns per node); the three mirrors (the dipole is even under x and y, odd under z)
-# solve on 1/8 of it. Call `set_linear_solver!(:pardiso)` first for multithreaded factorizations.
+# solve on 1/8 of it. Call `set_linear_solver!(:pardiso)` first to factorize on every core.
 
 using Uriel, Random
 using Uriel.Waves: system_size
