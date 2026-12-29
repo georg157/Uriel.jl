@@ -8,6 +8,8 @@ Every exported function and type, in the order of a typical script. For complete
 | | |
 |:---|:---|
 | [`Grid`](@ref) | the computational domain and its absorbing layer |
+| [`PolarGrid`](@ref), [`RadialGrid`](@ref) | polar coordinates in 2D, and rings only |
+| [`CylindricalGrid`](@ref) | circularly symmetric 3D structures, as a 2D problem |
 | [`center`](@ref) | coordinates of the center of the grid |
 | [`box_mask`](@ref) | nodes inside a box |
 | [`ball_mask`](@ref) | nodes inside a ball, disk or interval |

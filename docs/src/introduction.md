@@ -137,7 +137,7 @@ maps them to the material:
 See [Filter and projection](algorithms.md#Filter-and-projection). The optimization problem is
 
 ```math
-\max_{p ∈ [0,1]^n} \; \log \mathrm{LDOS}(ω), \qquad ε = ε(p),
+\max_{p ∈ [0,1]^n} \; \log \mathrm{LDOS}(\operatorname{Re} ω_0) \quad \text{subject to} \quad \operatorname{Re} ω_0 = ω, \qquad ε = ε(p),
 ```
 
 for gray designs with [`optimize_gray`](@ref), and in the limit ``β → ∞`` with [`optimize_binary`](@ref).

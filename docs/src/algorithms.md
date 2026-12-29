@@ -67,7 +67,7 @@ Three properties are proven in Lean 4 for a model of the algorithm
 - no design becomes the best design twice, within one run of the search or among the binary designs;
 - if the objective is bounded above, only finitely many steps gain more than any fixed amount.
 
-Convergence of the gradient to zero follows from Zoutendijk's theorem [2] only where the gradient is Lipschitz, which fails where the
+Convergence of the gradient to zero follows from Zoutendijk's theorem [1] only where the gradient is Lipschitz, which fails where the
 dominant pole switches from one mode to another. The global maximum is not guaranteed.
 
 ## Components of the optimizers
@@ -81,7 +81,7 @@ Let ``v = A^{-1}b`` and ``y = A^{-1}Mv``, with ``A = A(ω)``. The resonance that
 ```
 
 With ``G(ζ) = b^T A^{-1} b`` and ``ζ = ω^2``, the correction is ``2G'/G''``, the pole of the model ``G ≈ g_0 + g_1/(ζ_0 - ζ)``. This is the ``[1/1]``
-Padé approximant of ``G``, the lowest order of the Padé-via-Lanczos approach to transfer functions [3]. A third solve, ``w = A^{-1}My``, gives its
+Padé approximant of ``G``, the lowest order of the Padé-via-Lanczos approach to transfer functions [2]. A third solve, ``w = A^{-1}My``, gives its
 derivative with respect to ``ε``. The objective is ``f = \log \mathrm{LDOS}(\operatorname{Re} \hat ω_0)`` and the constraint
 ``δ = \operatorname{Re} \hat ω_0 - ω = 0``. The gradient of ``f`` includes the motion of the resonance, ``∂\mathrm{LDOS}/∂ω · δ\operatorname{Re} \hat ω_0``.
 
@@ -109,7 +109,7 @@ Averaging the LDOS over a Lorentzian of half-width ``W = ω/2Q_\mathrm{bw}`` is 
 \int \mathrm{LDOS}(ω') \frac{W/π}{(ω'-ω)^2 + W^2}\, dω' = \operatorname{Im}\left(b^† A(ω + iW)^{-1} b\right),
 ```
 
-by contour integration, because ``A^{-1}`` is analytic in the upper half-plane for passive media [4]. The response to a resonance saturates at
+by contour integration, because ``A^{-1}`` is analytic in the upper half-plane for passive media [3]. The response to a resonance saturates at
 ``1/Q_\mathrm{eff} = 1/Q + 1/Q_\mathrm{bw}``.
 
 - **Implementation**: [`averaged_ldos`](https://github.com/georg157/Uriel.jl/blob/main/src/solve/ldos.jl), also the quantity bounded by `ldos_bound(problem; q_bandwidth)`.
@@ -119,7 +119,7 @@ by contour integration, because ``A^{-1}`` is analytic in the upper half-plane f
 
 ### Search
 
-[`maximize_on_target`](https://github.com/georg157/Uriel.jl/blob/main/src/optimize/search.jl) is sequential quadratic programming [2, chapter 18] with limited-memory BFGS curvature [5].
+[`maximize_on_target`](https://github.com/georg157/Uriel.jl/blob/main/src/optimize/search.jl) is sequential quadratic programming [1, chapter 18] with limited-memory BFGS curvature [4].
 It is the method of NLopt's [SLSQP](https://nlopt.readthedocs.io/en/latest/NLopt_Algorithms/#slsqp) for large designs: SLSQP stores a dense matrix over all pixels, this search 10 past steps.
 It first moves the resonance of the starting design onto the target by Newton's method on ``δ``, then repeats:
 
@@ -137,7 +137,7 @@ Of the designs on target, ``|δ| ≤ Γ``, the one with the highest LDOS at ``ω
 
 ### Filter and projection
 
-The filter is a normalized conic (hat) convolution [6], ``F_{ij} ∝ \max(0, 1 - r_{ij}/r_f)``, with ``r_{ij}`` the distance between nodes and ``r_f`` the `filter_radius`, over the nodes of the design region. The projection is the smoothed step
+The filter is a normalized conic (hat) convolution [5], ``F_{ij} ∝ \max(0, 1 - r_{ij}/r_f)``, with ``r_{ij}`` the distance between nodes and ``r_f`` the `filter_radius`, over the nodes of the design region. The projection is the smoothed step
 [7]
 
 ```math
@@ -147,12 +147,12 @@ P_β(\tilde ρ) = \frac{\tanh(βη) + \tanh(β(\tilde ρ - η))}{\tanh(βη) + \
 - **Implementation**: `filter_radius` of [`DesignRegion`](@ref), and [`TanhProjection`](@ref).
 - **Assumes** that `filter_radius` exceeds the grid spacing; below it the filter is the identity.
 - **Limits**: the filter discourages features smaller than ``r_f`` but does not strictly enforce a minimum solid and void width. The robust
-  formulation of Ref. 7, which does, is not implemented. At finite ``β`` some material remains gray.
+  formulation of Ref. 6, which does, is not implemented. At finite ``β`` some material remains gray.
 
 ### Subpixel-smoothed projection
 
 At ``β = ∞`` the projection is a step, whose gradient vanishes almost everywhere. `optimize_binary` therefore uses the subpixel-smoothed
-projection of Hammond *et al.* [8], which averages the two materials in the pixels that an interface crosses. The design is binary
+projection of Hammond *et al.* [7], which averages the two materials in the pixels that an interface crosses. The design is binary
 everywhere else and keeps a useful gradient. See the paper for the method.
 
 ## Reduced systems and solvers
@@ -169,7 +169,7 @@ the problem is restricted to such fields:
   left, the full grid is solved and a message says so.
 - **Measured**: 5625 → 1444 unknowns and 40 → 11 ms per evaluation (2D, two mirrors, 75 × 75 nodes). Three mirrors in 3D reduce
   140 608 unknowns to 17 576 (resolution 20).
-- **Caution**: an imposed symmetry can exclude the best design [9].
+- **Caution**: an imposed symmetry can exclude the best design [8].
 
 ### Condensation
 
@@ -179,7 +179,7 @@ Only the design changes between evaluations. All unknowns that it does not touch
 \left(A_{II}(ζ) - Σ(ζ)\right) v_I = b_I, \qquad Σ(ζ) = A_{IE}\, A_{EE}(ζ)^{-1} A_{EI}, \qquad ζ = ω^2 ,
 ```
 
-with ``I`` the kept unknowns and ``E`` the eliminated ones, as in Ref. 10. ``Σ`` is interpolated in ``ζ`` between ``ω - Γ_t/8`` and ``ω + Γ_t/8``, because the objective is evaluated at a frequency that changes with
+with ``I`` the kept unknowns and ``E`` the eliminated ones, as in Ref. 9. ``Σ`` is interpolated in ``ζ`` between ``ω - Γ_t/8`` and ``ω + Γ_t/8``, because the objective is evaluated at a frequency that changes with
 the design.
 
 - **Implementation**: [`condense`](https://github.com/georg157/Uriel.jl/blob/main/src/optimize/problem.jl). The optimizers call it themselves; call `Uriel.Optimize.condense(problem)` to share the set-up between runs.
@@ -190,7 +190,7 @@ the design.
 
 ### Resonances
 
-[`resonance`](@ref) computes the eigenvalue of ``K u = ω_0^2 M u`` nearest to a guess by shift-invert Arnoldi iteration [11], then refines it with the
+[`resonance`](@ref) computes the eigenvalue of ``K u = ω_0^2 M u`` nearest to a guess by shift-invert Arnoldi iteration [10], then refines it with the
 complex-symmetric Rayleigh quotient ``u^T K u / u^T M u``, whose error is quadratic in the eigenvector error.
 
 - **Cost**: one factorization, plus one solve per Arnoldi step.
@@ -199,7 +199,7 @@ complex-symmetric Rayleigh quotient ``u^T K u / u^T M u``, whose error is quadra
 
 ### Linear solvers
 
-The default is UMFPACK [12], an unsymmetric multifrontal LU. `set_linear_solver!(:pardiso)` selects the MKL implementation of PARDISO [13], a multithreaded
+The default is UMFPACK [11], an unsymmetric multifrontal LU. `set_linear_solver!(:pardiso)` selects the MKL implementation of PARDISO [12], a multithreaded
 ``LDL^T`` that uses ``A = A^T``. [`set_linear_solver!`](@ref) changes the choice.
 
 - **Measured** (2D, 4 threads): factorizations 6 times faster than UMFPACK at 22 500 and 90 000 unknowns, and whole `optimize_gray` runs about 3 times faster at
@@ -212,7 +212,7 @@ The default is UMFPACK [12], an unsymmetric multifrontal LU. `set_linear_solver!
 
 [`ldos_bound`](@ref) computes a number that the LDOS of no structure in the design region can exceed, whether gray or binary. The polarization in any structure satisfies
 power conservation over every subregion. Maximizing the LDOS over all polarizations that satisfy these constraints is a quadratically constrained
-quadratic program, and its Lagrange dual, which is convex, is an upper bound [14, 15].
+quadratic program, and its Lagrange dual, which is convex, is an upper bound [13, 14].
 
 - **Assumes** the scalar Helmholtz equation, and either material loss or a finite `q_bandwidth`. For a lossless material at a single frequency the bound is `Inf`,
   because ``Q`` is unbounded.
@@ -220,36 +220,35 @@ quadratic program, and its Lagrange dual, which is convex, is an upper bound [14
 - **Cost**: one solve per design node and a dense factorization per iteration. A region of 3 × 3 wavelengths (2025 nodes) takes about 10 s.
   With `symmetric = true`, only designs with the problem's symmetry are bounded.
 - **Tightness** (2D, source at the center, resolution 16–30): for the bandwidth-averaged LDOS of lossless materials, optimized designs come within a factor 1.6–1.9 of
-  the bound, consistent with the nearly tight bounds of Ref. 16. For a single frequency with ``ε = 6 + 10^{-4}i`` the gap is a factor 5 for the best starts and 12 for
+  the bound, consistent with the nearly tight bounds of Ref. 15. For a single frequency with ``ε = 6 + 10^{-4}i`` the gap is a factor 5 for the best starts and 12 for
   random ones.
 
 Tables are in [`src/bounds/`](https://github.com/georg157/Uriel.jl/tree/main/src/bounds).
 
 ## References
 
-1. P.-A. Absil, R. Mahony and R. Sepulchre, *Optimization Algorithms on Matrix Manifolds*, Princeton University Press (2008).
-2. J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer (2006).
-3. P. Feldmann and R. W. Freund, "Efficient linear circuit analysis by Padé approximation via the Lanczos process," *Proc. EURO-DAC*, 170 (1994).
-4. X. Liang and S. G. Johnson, "Formulation for scalable optimization of microcavities via the frequency-averaged local density of states,"
+1. J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer (2006).
+2. P. Feldmann and R. W. Freund, "Efficient linear circuit analysis by Padé approximation via the Lanczos process," *Proc. EURO-DAC*, 170 (1994).
+3. X. Liang and S. G. Johnson, "Formulation for scalable optimization of microcavities via the frequency-averaged local density of states,"
    [*Opt. Express* **21**, 30812 (2013)](https://doi.org/10.1364/OE.21.030812).
-5. D. C. Liu and J. Nocedal, "On the limited memory BFGS method for large scale optimization,"
+4. D. C. Liu and J. Nocedal, "On the limited memory BFGS method for large scale optimization,"
    [*Math. Program.* **45**, 503 (1989)](https://doi.org/10.1007/BF01589116).
-6. B. Bourdin, "Filters in topology optimization," [*Int. J. Numer. Methods Eng.* **50**, 2143 (2001)](https://doi.org/10.1002/nme.116).
-7. F. Wang, B. S. Lazarov and O. Sigmund, "On projection methods, convergence and robust formulations in topology optimization,"
+5. B. Bourdin, "Filters in topology optimization," [*Int. J. Numer. Methods Eng.* **50**, 2143 (2001)](https://doi.org/10.1002/nme.116).
+6. F. Wang, B. S. Lazarov and O. Sigmund, "On projection methods, convergence and robust formulations in topology optimization,"
    [*Struct. Multidiscip. Optim.* **43**, 767 (2011)](https://doi.org/10.1007/s00158-010-0602-y).
-8. A. M. Hammond, A. Oskooi, I. M. Hammond, M. Chen, S. E. Ralph and S. G. Johnson, "Unifying and accelerating level-set and density-based topology
+7. A. M. Hammond, A. Oskooi, I. M. Hammond, M. Chen, S. E. Ralph and S. G. Johnson, "Unifying and accelerating level-set and density-based topology
    optimization by subpixel-smoothed projection," [arXiv:2503.20189](https://arxiv.org/abs/2503.20189) (2025).
-9. A. Amaolo, S. Molesky, A. W. Rodriguez, G. Shaker, S. G. Johnson and P. Chao, "Gearbox cavities: Ultrahigh wave confinement via broken rotational symmetry,"
+8. A. Amaolo, S. Molesky, A. W. Rodriguez, G. Shaker, S. G. Johnson and P. Chao, "Gearbox cavities: Ultrahigh wave confinement via broken rotational symmetry,"
    [arXiv:2610.42003](https://arxiv.org/abs/2610.42003) (2026).
-10. N. Zhao, S. Boutami and S. Fan, "Accelerating adjoint variable method based photonic optimization with Schur complement domain decomposition,"
+9. N. Zhao, S. Boutami and S. Fan, "Accelerating adjoint variable method based photonic optimization with Schur complement domain decomposition,"
     [*Opt. Express* **27**, 20711 (2019)](https://doi.org/10.1364/OE.27.020711).
-11. Y. Saad, *Numerical Methods for Large Eigenvalue Problems*, revised ed., SIAM (2011).
-12. T. A. Davis, "Algorithm 832: UMFPACK V4.3, an unsymmetric-pattern multifrontal method,"
+10. Y. Saad, *Numerical Methods for Large Eigenvalue Problems*, revised ed., SIAM (2011).
+11. T. A. Davis, "Algorithm 832: UMFPACK V4.3, an unsymmetric-pattern multifrontal method,"
     [*ACM Trans. Math. Softw.* **30**, 196 (2004)](https://doi.org/10.1145/992200.992206).
-13. O. Schenk and K. Gärtner, "Solving unsymmetric sparse systems of linear equations with PARDISO," [*Future Gener. Comput. Syst.* **20**, 475 (2004)](https://doi.org/10.1016/j.future.2003.07.011).
-14. Z. Kuang and O. D. Miller, "Computational bounds to light–matter interactions via local conservation laws,"
+12. O. Schenk and K. Gärtner, "Solving unsymmetric sparse systems of linear equations with PARDISO," [*Future Gener. Comput. Syst.* **20**, 475 (2004)](https://doi.org/10.1016/j.future.2003.07.011).
+13. Z. Kuang and O. D. Miller, "Computational bounds to light–matter interactions via local conservation laws,"
     [*Phys. Rev. Lett.* **125**, 263607 (2020)](https://doi.org/10.1103/PhysRevLett.125.263607).
-15. P. Chao, B. Strekha, R. Kuate Defo, S. Molesky and A. W. Rodriguez, "Physical limits in electromagnetism,"
+14. P. Chao, B. Strekha, R. Kuate Defo, S. Molesky and A. W. Rodriguez, "Physical limits in electromagnetism,"
     [*Nat. Rev. Phys.* **4**, 543 (2022)](https://doi.org/10.1038/s42254-022-00468-w).
-16. P. Chao, R. Kuate Defo, S. Molesky and A. W. Rodriguez, "Maximum electromagnetic local density of states via material structuring,"
+15. P. Chao, R. Kuate Defo, S. Molesky and A. W. Rodriguez, "Maximum electromagnetic local density of states via material structuring,"
     [*Nanophotonics* **12**, 549 (2023)](https://doi.org/10.1515/nanoph-2022-0600).

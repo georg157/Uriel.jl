@@ -158,19 +158,19 @@ most of it back:
 
 ```julia
 p = move(result.p, grid, fine_grid)
-finished = optimize_gray(fine_problem, p; maxeval = 100)
+finished = optimize_binary(fine_problem, p; maxeval = 100)
 ```
 
-`fine_problem` is the same cavity at twice the resolution with the projection `SubpixelProjection(Inf)`, which keeps the design binary, so
-[`optimize_gray`](@ref) can be used. `move` gives each new node the value of the nearest old one. It is a few lines in the example
+`fine_problem` is the same cavity at twice the resolution with the projection `TanhProjection(Inf)`, which keeps the design
+binary. `move` gives each new node the value of the nearest old one. It is a few lines in the example
 [`finer_grid.jl`](https://github.com/georg157/Uriel.jl/blob/main/examples/finer_grid.jl), which prints for a 3D cavity with ``ε = 12``:
 
 | step | resolution | LDOS | Q |
 |---|---|---|---|
-| `optimize_binary`, 600 pole solves | 60 | 1 150 | 279 |
-| moved, at its strongest resonance, 2 % off target | 120 | 933 | 264 |
-| 30 more pole solves | 120 | 980 | 260 |
-| 100 more pole solves | 120 | 1 030 | 272 |
+| `optimize_binary`, 600 pole solves | 60 | 1 360 | 328 |
+| moved, at its strongest resonance, 2 % off target | 120 | 1 010 | 285 |
+| 30 more pole solves | 120 | 1 090 | 284 |
+| 100 more pole solves | 120 | 1 110 | 288 |
 
-This start ends at a low Q, so the move costs little LDOS and mostly shifts the resonance. Other starts reach higher values. Start fine enough: with version 0.5.1, of 12 similar cavities moved from resolution 60 to 120, all had at least 80 % of their LDOS back after 100 pole
+This start ends at a low Q, so the move costs little LDOS and mostly shifts the resonance. Other starts reach higher values. Start fine enough: with the development version 0.5.1, of 12 similar cavities moved from resolution 60 to 120, all had at least 80 % of their LDOS back after 100 pole
 solves. Of 24 moved from 30 to 60, only 15 had. In full 3D this has not been measured.

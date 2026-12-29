@@ -24,8 +24,8 @@ If you use the package in work that leads to a publication, please cite the pape
 
 The paper shows that LDOS optimization slows down once the resonance is sharp, removes the slowdown by following the resonance
 with an eigensolver, and reports cavities with ``Q`` above a million in one and two dimensions. Its code, with bugs fixed since publication, is
-release [`paper-v1`](https://github.com/georg157/Uriel.jl/tree/paper-v1/paper). The current version of the
-package uses a different algorithm; please say which one you used.
+release [`paper-v1`](https://github.com/georg157/Uriel.jl/tree/paper-v1/paper). Uriel.jl solves
+the same problem without an eigensolve; please say which of the two you used.
 
 ## The software
 

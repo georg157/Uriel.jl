@@ -21,7 +21,8 @@ red dot.*
   than the frequency shift caused by a typical design update.
 - **[Binary designs](algorithms.md#Binary-optimizer)**: exactly two materials away from interfaces, with no projection
   schedule to choose.
-- **Fabrication constraints**: a conic filter for the length scale, mirror, ``C_2`` and ``C_4`` symmetry, and fixed
+- **Grids**: Cartesian, polar, cylindrical, or in [coordinates of your own](tutorials/tasks.md#Your-own-coordinates).
+- **Fabrication constraints**: a conic filter for the length scale, mirrors, rotations of any order, and fixed
   solid or void regions.
 - **[Reduced systems](algorithms.md#Condensation)**: symmetry reduction, and elimination of every unknown the
   design does not touch, which leaves about a tenth of them in 3D.

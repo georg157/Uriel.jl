@@ -9,7 +9,6 @@
 
 using Uriel, Random
 using Uriel.Design: density_from_permittivity
-using Uriel.Design.SSP: SubpixelProjection
 using Uriel.Grids: coordinates
 maxeval = parse(Int, get(ENV, "MAXEVAL", "600"))
 res = parse(Int, get(ENV, "RESOLUTION", "60"))
@@ -43,9 +42,9 @@ result = optimize_binary(coarse, p0; maxeval)
 println("resolution $res: ", result)
 
 # The design is binary already, so the last steps keep it binary (β = ∞) from the start
-fine = cavity(fine_grid; projection = SubpixelProjection(Inf))
+fine = cavity(fine_grid; projection = TanhProjection(Inf))
 p = move(result.p, grid, fine_grid)
-println("moved to $(2res): ", optimize_gray(fine, p; maxeval = 1))
+println("moved to $(2res): ", optimize_binary(fine, p; maxeval = 1))
 for steps in (30, 100)
-    println("$steps more pole solves: ", optimize_gray(fine, p; maxeval = min(steps, maxeval)))
+    println("$steps more pole solves: ", optimize_binary(fine, p; maxeval = min(steps, maxeval)))
 end
