@@ -16,7 +16,7 @@ _factor(A) = _FACTORIZE[](A, nothing)
     set_linear_solver!(backend=:umfpack; threads=Sys.CPU_THREADS) -> backend
 
 Selects the sparse direct solver for every factorization, until changed again. The package starts with `:pardiso` on one
-thread, and with `:umfpack` where Pardiso does not exist.
+thread, and with `:umfpack` where Pardiso does not exist. A call with no backend selects `:umfpack`, so it replaces that start.
 
 - `backend`: `:pardiso` (MKL Pardiso, on x86-64 Linux and Windows only) or `:umfpack` (single-threaded, twice as slow).
 - `threads`: number of threads for Pardiso. More help one large 3D run. For several runs at once, give each process one.

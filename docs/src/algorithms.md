@@ -85,7 +85,7 @@ Padé approximant of ``G``, the lowest order of the Padé-via-Lanczos approach t
 derivative with respect to ``ε``. The objective is ``f = \log \mathrm{LDOS}(\operatorname{Re} \hat ω_0)`` and the constraint
 ``δ = \operatorname{Re} \hat ω_0 - ω = 0``. The gradient of ``f`` includes the motion of the resonance, ``∂\mathrm{LDOS}/∂ω · δ\operatorname{Re} \hat ω_0``.
 
-At a random start no mode dominates and the estimate can lie anywhere. The [condensed](#Condensation) system holds up to ``Γ_t/8`` from the target;
+At a random start no mode dominates and the estimate can lie anywhere. The [condensed](#Condensation) system holds up to ``Γ_t/4`` from the target;
 farther away the LDOS is computed on the whole grid. ``Γ_t = 1/(D\sqrt{\operatorname{Re} ε_{\max}})`` is the half-width of a mode that survives for one transit of light, with ``D`` the
 largest extent of the design region.
 

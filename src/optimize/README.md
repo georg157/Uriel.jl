@@ -61,7 +61,7 @@ give v = A⁻¹b, y = A⁻¹Mv, w = A⁻¹My, and from them the Padé estimate o
 source excites, ω̂₀² = ω² + vᵀMv / vᵀMy, with an exact holomorphic gradient. The objective is
 log LDOS at Re ω̂₀, and its gradient includes the motion of ω̂₀.
 
-Before any mode dominates, the one-pole fit can land anywhere. The [condensed](../solve/README.md#condensation) system holds up to Γₜ/8 from ω, with
+Before any mode dominates, the one-pole fit can land anywhere. The [condensed](../solve/README.md#condensation) system holds up to Γₜ/4 from ω, with
 Γₜ = 1/(nD) the transit half-width (D the design region's extent, n = √Re ε_max). Farther away the LDOS is computed on the whole grid, which
 costs more and gives the same number.
 
@@ -170,6 +170,10 @@ high Q that depends on gray material and tolerates almost no sharpening (at Q = 
   to detuning, against 3.
 - Accepting a step when the LDOS at ω itself goes up, instead of by the penalty: 0.83× at 1000 solves. The penalty accepts steps that lower that
   LDOS (a quarter of them), and the freedom helps.
+- Dropping the correction that puts each step on the linear model of δ = 0, and keeping the L-BFGS direction, the penalty, and step halving.
+  Gray designs, 12 seeds, Julia 1.11.6. Ratios to the current search: 1D, filter 0.1, β = 1, 250 solves, 0.012× (median 0.005, 1 win), and 4 of
+  12 runs ended off target. 2D E_z, resolution 12, filter 0.15, centered source, 300 solves, 0.081× (median 0.16, 1 win). The same with the
+  source offset by 0.3, 0.19× (median 0.43, 4 wins). The start was still moved onto the target by Newton's method.
 - Replacing step halving by a trust region, gray designs, 12 seeds, Julia 1.11.6. The L-BFGS direction stayed, and the step still ended on the
   linear model of δ = 0. A failed trial took the length at the minimum of the quadratic that matches the merit, its slope, and the failed value,
   instead of half the step. Ratios to the current search: 1D, filter 0.1, β = 1, 250 solves, 0.40× (median 1.00, 6 wins); those runs reached the
