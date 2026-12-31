@@ -175,6 +175,14 @@ high Q that depends on gray material and tolerates almost no sharpening (at Q = 
   instead of half the step. Ratios to the current search: 1D, filter 0.1, β = 1, 250 solves, 0.40× (median 1.00, 6 wins); those runs reached the
   budget instead of stalling. 2D E_z, resolution 12, filter 0.15, centered source, 300 solves, 0.90× (median 0.97, 5 wins). The same with the
   source offset by 0.3, 0.55× (median 1.01, 7 wins). Keeping a shortened radius after a failed trial was worse: the off-center source gave 0.04×.
+- A stripped ridge step, gray designs, 12 seeds, Julia 1.11.6. Each step was the L-BFGS direction of ∇f − μ∇δ, ended on the linear
+  model of δ = 0, and tried once. A trial inside the half-width was kept when the current design was outside it, or when f rose and
+  the trial stayed inside it. A failed step cleared the L-BFGS memory, and the steepest-descent step of the same gradient was tried.
+  There was no penalty, no halving, and no Newton restoration at the start. The Padé evaluation stayed. Ratios to the current search:
+  1D, filter 0.1, β = 1, 250 solves, 0.0057× (median 0.0025, 0 wins); 2D E_z, resolution 12, filter 0.15, centered source, 300 solves,
+  0.0047× (median 0.0045, 0 wins); the same with the source offset by 0.3, 0.0077× (median 0.0030, 0 wins). The median run stopped
+  after 3 solves. On 1D seed 1 the start already lay inside the half-width; the full corrected step stayed inside it and lowered the
+  objective, so it was refused, and the steepest step was that same step.
 - Averaging the LDOS over a frequency window as wide as the detuning, as version 0.5.1 did: 1.00× in that version.
 
 **With earlier versions of the optimizer** (ratios to the version of the time)
