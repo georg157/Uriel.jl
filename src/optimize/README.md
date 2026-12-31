@@ -175,6 +175,12 @@ high Q that depends on gray material and tolerates almost no sharpening (at Q = 
   instead of half the step. Ratios to the current search: 1D, filter 0.1, β = 1, 250 solves, 0.40× (median 1.00, 6 wins); those runs reached the
   budget instead of stalling. 2D E_z, resolution 12, filter 0.15, centered source, 300 solves, 0.90× (median 0.97, 5 wins). The same with the
   source offset by 0.3, 0.55× (median 1.01, 7 wins). Keeping a shortened radius after a failed trial was worse: the off-center source gave 0.04×.
+- A ridge step judged after correction, gray designs, 12 seeds, Julia 1.11.6. Corrections onto the linear model of δ = 0 were kept
+  while `|δ|` fell, even if f fell. Then the full L-BFGS step of ∇f − μ∇δ was tried once, corrections ran again, and the result was
+  kept when f was higher than before the ridge step. There was no penalty and no halving. Ratios to the current search: 1D,
+  filter 0.1, β = 1, 250 solves, 0.12× (median 0.40, 5 wins); 2D E_z, resolution 12, filter 0.15, centered source, 300 solves,
+  0.077× (median 0.13, 0 wins); the same with the source offset by 0.3, 0.17× (median 0.12, 1 win). The median run reached the
+  budget. Three 1D starts ended off target, with an LDOS near 1.
 - Averaging the LDOS over a frequency window as wide as the detuning, as version 0.5.1 did: 1.00× in that version.
 
 **With earlier versions of the optimizer** (ratios to the version of the time)
