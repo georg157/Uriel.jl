@@ -175,6 +175,10 @@ high Q that depends on gray material and tolerates almost no sharpening (at Q = 
   instead of half the step. Ratios to the current search: 1D, filter 0.1, β = 1, 250 solves, 0.40× (median 1.00, 6 wins); those runs reached the
   budget instead of stalling. 2D E_z, resolution 12, filter 0.15, centered source, 300 solves, 0.90× (median 0.97, 5 wins). The same with the
   source offset by 0.3, 0.55× (median 1.01, 7 wins). Keeping a shortened radius after a failed trial was worse: the off-center source gave 0.04×.
+- Dropping the Armijo condition and keeping a step when the penalty `−f + ν|δ|` fell, gray designs, 12 seeds, Julia 1.11.6.
+  Every run returned the same LDOS, the same number of solves, and the same return code as the current search: 1D, filter 0.1,
+  β = 1, 250 solves; 2D E_z, resolution 12, filter 0.15, centered source, 300 solves; and the same with the source offset by 0.3.
+  On these runs the Armijo condition did not decide a step.
 - Averaging the LDOS over a frequency window as wide as the detuning, as version 0.5.1 did: 1.00× in that version.
 
 **With earlier versions of the optimizer** (ratios to the version of the time)
