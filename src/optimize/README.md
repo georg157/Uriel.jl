@@ -175,6 +175,10 @@ high Q that depends on gray material and tolerates almost no sharpening (at Q = 
   instead of half the step. Ratios to the current search: 1D, filter 0.1, β = 1, 250 solves, 0.40× (median 1.00, 6 wins); those runs reached the
   budget instead of stalling. 2D E_z, resolution 12, filter 0.15, centered source, 300 solves, 0.90× (median 0.97, 5 wins). The same with the
   source offset by 0.3, 0.55× (median 1.01, 7 wins). Keeping a shortened radius after a failed trial was worse: the off-center source gave 0.04×.
+- When a later pass could not put the jump to β = ∞ back on target, spending the remaining solves on the best binary design already found.
+  Binary designs, 12 seeds, Julia 1.11.6, ratios to the current wrapper: 1D, filter 0.1, 500 solves, 1.00×; 2D E_z, resolution 12, filter 0.15,
+  centered source, 600 solves, 1.00×; the same with the source offset by 0.3, 1.00×. Every returned LDOS was unchanged. Seed 8 stopped at
+  400 solves instead of 434, at the same LDOS 8697.
 - Averaging the LDOS over a frequency window as wide as the detuning, as version 0.5.1 did: 1.00× in that version.
 
 **With earlier versions of the optimizer** (ratios to the version of the time)
