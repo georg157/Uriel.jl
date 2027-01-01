@@ -175,6 +175,13 @@ high Q that depends on gray material and tolerates almost no sharpening (at Q = 
   instead of half the step. Ratios to the current search: 1D, filter 0.1, β = 1, 250 solves, 0.40× (median 1.00, 6 wins); those runs reached the
   budget instead of stalling. 2D E_z, resolution 12, filter 0.15, centered source, 300 solves, 0.90× (median 0.97, 5 wins). The same with the
   source offset by 0.3, 0.55× (median 1.01, 7 wins). Keeping a shortened radius after a failed trial was worse: the off-center source gave 0.04×.
+- Running β = 2048 before β = ∞, binary designs, 12 seeds, Julia 1.11.6. Ratios to the current wrapper: 1D, filter 0.1, 500 solves,
+  1.18× (0.77–1.82, median 1.00). Seed 8 rose from 8697 to 88318: two solves at β = 2048 left a design the binary stage put back on
+  target, which the jump from β = 1024 did not. Seeds 7 and 10 fell to 0.91× and 0.83×. 2D E_z, resolution 12, filter 0.15, centered
+  source, 600 solves, 0.995× (0.985–1.006, median 1.00). The same with the source offset by 0.3, 0.999× (0.995–1.003, median 1.00).
+- Halving the Newton step until the detuning is halved, when the full step does not, same cases: 1D 1.02× (0.93–1.12, median 1.00,
+  1 win and 1 loss); 2D centered 1.07× (0.94–1.21, median 1.00, 3 wins); offset 0.98× (0.95–1.02, median 1.00, 1 loss). On the
+  collapsed second-pass designs of 1D seeds 6 and 8, that shortened Newton step left the resonance off target.
 - Averaging the LDOS over a frequency window as wide as the detuning, as version 0.5.1 did: 1.00× in that version.
 
 **With earlier versions of the optimizer** (ratios to the version of the time)
